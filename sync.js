@@ -57,7 +57,7 @@ export function mirrorDraft(doc) {
     await mirror(dir, doc);
   });
 }
-export function synchronize() {
+export function synchronize({ pullOnly = false } = {}) {
   return exclusive(async () => {
     const dir = await syncFolder();
     if (!dir) return {};
@@ -95,7 +95,7 @@ export function synchronize() {
     }
     if (pending.length) await preference("seenSnapshots", [...seen]);
     let failed = 0;
-    for (const doc of await list()) {
+    for (const doc of pullOnly ? [] : await list()) {
       try {
         await mirror(dir, doc);
       } catch {

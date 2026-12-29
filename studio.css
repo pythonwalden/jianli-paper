@@ -509,3 +509,36 @@
     margin: 0 12px;
   }
 }
+.synced {
+  margin-left: auto;
+  color: #297158;
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: #edf8f2;
+}
+.extras {
+  padding-top: 10px;
+}
+.extras .sync-status {
+  flex: 1 1 230px;
+  margin: 0;
+}
+.sync-status span {
+  flex: 1;
+}
+.sync-status button {
+  color: var(--accent);
+  font-weight: 600;
+}
+.sync-status {
+  line-height: 1.6;
+}
+@media (max-width: 540px) {
+  .synced {
+    padding: 4px 6px;
+  }
+  .extras .sync-status {
+    flex-wrap: wrap;
+  }
+}

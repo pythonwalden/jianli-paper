@@ -47,6 +47,7 @@ try {
   ]);
   await dl.saveAs("tmp/glyph.pdf");
   await click("我的简历");
+  await click("更多");
   p.once("dialog", (d) => d.accept());
   await p
     .locator(".lib-actions input")

@@ -71,6 +71,7 @@ try {
   await p.getByText("回收站为空").waitFor();
   await click(p, "简历");
   assert.equal(await p.locator(".doc-card").count(), 3);
+  await click(p, "更多");
   await download(p, "备份全部", "library-test.json");
   await p.locator(".lib-actions input").setInputFiles("tmp/library-test.json");
   await p.locator(".wide").waitFor({ state: "hidden" });

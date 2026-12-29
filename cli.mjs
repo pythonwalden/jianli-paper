@@ -14,6 +14,8 @@ function option(key) {
   return args.splice(i, 2)[1];
 }
 const help = `node cli.mjs [--file 简历.json] [--index 0] 命令
+--file latest get          读取最近同步的一份简历
+patch 版本 修改.json --out 新版.json [--pdf 新版.pdf]  另存、检查并同步
 new                       创建一份空白简历，不覆盖已有文件
 sync 目录                  设置自动同步目录，off 关闭
 versions                  查看同步版本和网页草稿
@@ -38,11 +40,26 @@ async function main() {
   const dir =
     process.env.JIANLI_DIR ||
     fileURLToPath(new URL("./jianli-local", import.meta.url));
-  const path = resolve(option("--file") || join(dir, "resume.json"));
+  const source = option("--file");
+  const out = option("--out"),
+    pdf = option("--pdf");
   const indexArg = option("--index");
   const [action, ...values] = args;
   if (!action || action === "help" || action === "--help")
     return console.log(help);
+  if ((pdf && !out) || (out && !["set", "patch"].includes(action)))
+    throw Error("--out 用于 set 或 patch，--pdf 需同时指定 --out");
+  if (out && !/\.json$/i.test(out)) throw Error("请指定新的 JSON 文件");
+  if (pdf && !/\.pdf$/i.test(pdf)) throw Error("请指定新的 PDF 文件");
+  let path;
+  if (source === "latest") {
+    const first = (await versions(dir)).items.find((item) => !item.error);
+    if (!first)
+      throw Error(
+        "暂无同步简历，请先在「我的简历」开启同步或用 --file 指定文件",
+      );
+    path = first.path;
+  } else path = resolve(source || join(dir, "resume.json"));
   if (action === "sync" && values.length === 1)
     return print(await configure(dir, values[0]));
   if (action === "versions" && !values.length)
@@ -64,12 +81,21 @@ async function main() {
   if (!/\.json$/i.test(path)) throw Error("请使用 JSON 文件");
   const create = action === "new" || action === "init";
   const editing = ["set", "patch", "undo"].includes(action);
-  if (editing && /(?:^|[\\/])(?:cli|web)-[^\\/]+\.jianli\.json$/i.test(path))
-    throw Error("同步版本只读，请先复制到新的工作文件，再编辑副本");
+  if (
+    editing &&
+    !out &&
+    /(?:^|[\\/])(?:cli|web)-[^\\/]+\.jianli\.json$/i.test(path)
+  )
+    throw Error("同步版本只读，请用 --out 指定新的文件名");
   const folder =
     editing || create || action === "publish" ? await syncPath(dir) : null;
-  async function saved(data, version, index = 0) {
-    const result = { path, index, version };
+  async function saved(data, version, index = 0, details = {}) {
+    const result = {
+      path: out ? resolve(out) : path,
+      index,
+      version,
+      ...details,
+    };
     if (folder) {
       try {
         result.snapshot = await publish(folder, data, version, action);
@@ -82,7 +108,7 @@ async function main() {
     print(result);
   }
   if (create) await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-  const lock = path + ".lock",
+  const lock = (out ? resolve(out) : path) + ".lock",
     temp = path + "." + randomUUID() + ".tmp";
   if (editing) await writeFile(lock, "", { flag: "wx", mode: 0o600 });
   try {
@@ -193,6 +219,28 @@ async function main() {
     }
     doc.rev = (doc.rev || 0) + 1;
     doc.time = Date.now();
+    if (out) {
+      const { render } = await import("./cli-render.mjs");
+      const { bytes, ...report } = await render(doc.data, !!pdf);
+      if ((await readFile(path, "utf8")) !== raw)
+        throw Error("原件已更新，请重新读取");
+      const copy = JSON.stringify(
+        { format: "jianli-paper", version: 2, documents: [doc] },
+        null,
+        2,
+      );
+      await writeFile(out, copy, { flag: "wx", mode: 0o600 });
+      if (bytes) {
+        try {
+          await writeFile(pdf, bytes, { flag: "wx", mode: 0o600 });
+          report.pdf = resolve(pdf);
+        } catch (e) {
+          report.pdfError = "新版已保存，PDF 未写入：" + e.message;
+          process.exitCode = 2;
+        }
+      }
+      return await saved(doc.data, versionOf(copy, 0), 0, report);
+    }
     const next = JSON.stringify(backup, null, 2);
     await writeFile(temp, next, { flag: "wx", mode: 0o600 });
     if ((await readFile(path, "utf8")) !== raw)

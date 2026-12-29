@@ -185,6 +185,7 @@ export function Naming({ data, close, commit }) {
   );
 }
 export function Library({ data, close, manage, commit, naming }) {
+  const [more, showMore] = useState(false);
   const [folder, setFolder] = useState(null);
   const [paused, pause] = useState(false);
   const [pending, setPending] = useState(false);
@@ -212,19 +213,18 @@ export function Library({ data, close, manage, commit, naming }) {
   }
   useEffect(() => {
     reload();
+    function refreshOnReturn() {
+      if (!document.hidden) reload();
+    }
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () =>
+      document.removeEventListener("visibilitychange", refreshOnReturn);
   }, []);
-  async function linkDirectory() {
-    if (
-      !folder &&
-      !confirm(
-        "请选择简页专用的本地文件夹。启用后会读取其中的简页版本，并将本浏览器中所有未删除的简历（含照片）保存到该目录。请勿选择公共或云盘目录。",
-      )
-    )
-      return;
+  async function linkDirectory(replace = false) {
     setPending(true);
     try {
       const dir =
-        folder ||
+        (!replace && folder) ||
         (await window.showDirectoryPicker({
           id: "jianli-versions",
           mode: "readwrite",
@@ -255,10 +255,7 @@ export function Library({ data, close, manage, commit, naming }) {
   const selected = docs.find((x) => x.id === current?.id);
   const home = tab === "简历",
     trash = tab === "回收站";
-  const snapshots = tab === "同步版本";
-  const items = docs.filter(
-    (d) => d.deleted === trash && (!snapshots || d.snapshot),
-  );
+  const items = docs.filter((d) => d.deleted === trash);
   return (
     <Modal title="我的简历" close={close} wide>
       <div className="lib-actions">
@@ -269,68 +266,85 @@ export function Library({ data, close, manage, commit, naming }) {
           <Plus />
           新建简历
         </button>
-        <label className="outline">
-          <Upload />
-          导入 JSON
-          <input
-            hidden
-            type="file"
-            accept=".json,application/json"
-            onChange={(e) => {
-              const f = e.target.files[0];
-              if (f) manage(() => lib.importFile(f));
-              e.target.value = "";
-            }}
-          />
-        </label>
         <button
           className="outline"
-          disabled={!docs.length}
-          onClick={() => lib.backup(docs, "简页全部备份")}
+          aria-expanded={more}
+          onClick={() => showMore(!more)}
         >
-          <Download />
-          备份全部
+          更多
         </button>
-        {typeof window.showDirectoryPicker === "function" && (
-          <button
-            className="outline"
-            disabled={pending}
-            onClick={linkDirectory}
-          >
-            <FolderOpen />
-            {!folder ? "同步文件夹" : paused ? "恢复同步" : "立即同步"}
-          </button>
+        {folder && !paused && (
+          <span className="synced" title={folder.name}>
+            ✓ 自动同步
+          </span>
         )}
       </div>
-      {folder && (
-        <div className="sync-status">
-          <span>
-            {paused ? "同步暂停" : "同步目录"} · {folder.name}
-          </span>
+      {typeof window.showDirectoryPicker === "function" &&
+        (!folder || paused) && (
+          <div className="sync-status">
+            <span>
+              {folder
+                ? "需要重新授权才能继续自动同步"
+                : "选择本机专用文件夹，自动同步所有简历和照片。"}
+            </span>
+            <button disabled={pending} onClick={() => linkDirectory()}>
+              {folder ? "恢复同步" : "开启同步"}
+            </button>
+          </div>
+        )}
+      {more && (
+        <div className="lib-actions extras">
+          <label className="outline">
+            <Upload />
+            导入 JSON
+            <input
+              hidden
+              type="file"
+              accept=".json,application/json"
+              onChange={(e) => {
+                const f = e.target.files[0];
+                if (f) manage(() => lib.importFile(f));
+                e.target.value = "";
+              }}
+            />
+          </label>
           <button
-            disabled={pending}
-            onClick={async () => {
-              try {
-                await stopSync();
-                setFolder(null);
-                pause(false);
-                fail("");
-              } catch {
-                fail("未能关闭同步");
-              }
-            }}
+            className="outline"
+            disabled={!docs.length}
+            onClick={() => lib.backup(docs, "简页全部备份")}
           >
-            停止同步
+            <Download />
+            备份全部
           </button>
+
+          {folder && (
+            <div className="sync-status">
+              <span>{folder.name}</span>
+              <button disabled={pending} onClick={() => linkDirectory(true)}>
+                更换文件夹
+              </button>
+              <button
+                disabled={pending}
+                onClick={async () => {
+                  try {
+                    await stopSync();
+                    setFolder(null);
+                    pause(false);
+                    fail("");
+                    showMore(false);
+                  } catch {
+                    fail("未能关闭同步");
+                  }
+                }}
+              >
+                停止同步
+              </button>
+            </div>
+          )}
         </div>
       )}
       <div className="lib-tabs">
-        {[
-          "简历",
-          ...(folder || docs.some((d) => d.snapshot) ? ["同步版本"] : []),
-          "历史版本",
-          "回收站",
-        ].map((t) => (
+        {["简历", "历史版本", "回收站"].map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => choose(t)}>
             {t}
           </button>
@@ -338,10 +352,11 @@ export function Library({ data, close, manage, commit, naming }) {
       </div>
       <div className="lib-scroll">
         {error && <p className="danger">{error}</p>}
-        {home || trash || snapshots ? (
+        {home || trash ? (
           <div className="cards">
             {items.map((d) => (
               <div
+                data-snapshot={d.snapshot || undefined}
                 className={"doc-card " + (d.id === current?.id ? "active" : "")}
                 key={d.id}
               >
@@ -366,9 +381,7 @@ export function Library({ data, close, manage, commit, naming }) {
                     <b>{d.data.title || "未命名"}</b>
                     <small>
                       {d.id === current?.id ? "当前 · " : ""}
-                      {d.snapshot
-                        ? "同步版 · " + d.snapshot.slice(0, 6) + " · "
-                        : ""}
+                      {d.snapshot ? "留档 · " : ""}
                       {new Date(d.time).toLocaleString("zh-CN")}
                     </small>
                   </div>
@@ -493,8 +506,8 @@ export function Library({ data, close, manage, commit, naming }) {
       </div>
       <footer>
         <small>
-          {folder || snapshots
-            ? "同步版本编辑后自动另存。回收站和停止同步均不删除磁盘文件。"
+          {folder || current?.snapshot
+            ? "旧版编辑后自动另存，删除网页简历不影响本地文件。"
             : "只保存在本机。全部备份含历史和回收站，导入会新建副本。"}
         </small>
         <i />

@@ -86,10 +86,10 @@ export async function list() {
     r.onsuccess = () => done(r.result.sort((a, b) => b.time - a.time));
   });
 }
-export async function openDoc(docId) {
+export async function openDoc(docId, canOpen = () => true) {
   const doc = (await list()).find((x) => x.id === docId && !x.deleted);
   if (!doc) throw Error("简历已被移至回收站，请重新打开简历库。");
-  return focus(doc);
+  return canOpen() ? focus(doc) : null;
 }
 export async function addDocs(records) {
   if (!records.length) throw Error("没有可导入的简历");

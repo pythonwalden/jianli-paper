@@ -49,9 +49,9 @@ try {
   const url = process.argv[2] || "http://localhost:5187/";
   await p.goto(url);
   await click("我的简历");
-  p.once("dialog", (d) => d.accept());
-  await click("同步文件夹");
-  await p.getByText("停止同步", { exact: true }).waitFor();
+
+  await click("开启同步");
+  await p.locator(".synced").waitFor();
   await p.waitForFunction(async () => {
     for await (const name of (await window.showDirectoryPicker()).keys())
       if (name.startsWith("web-")) return true;
@@ -87,12 +87,12 @@ try {
     () => document.querySelector("nav input")?.value === "求职简历 21",
   );
   await click("我的简历");
-  await click("同步版本");
+
   await p.waitForFunction(
-    () => document.querySelectorAll(".doc-card").length === 22,
+    () => document.querySelectorAll(".doc-card[data-snapshot]").length === 22,
   );
   assert.equal(
-    await p.locator(".doc-card b").first().innerText(),
+    await p.locator(".doc-card[data-snapshot] b").first().innerText(),
     "求职简历 21",
   );
   await p.screenshot({ path: "tmp/sync-desktop.png" });
@@ -106,6 +106,34 @@ try {
   await p.screenshot({ path: "tmp/sync-mobile.png" });
   await p.setViewportSize({ width: 1440, height: 900 });
   await click("关闭");
+  const source = await cli("--file", "latest", "get");
+  const pdf = join(dir, "新版.pdf"),
+    out = join(dir, "新版.json");
+  const patch = join(dir, "修改.json");
+  await writeFile(patch, JSON.stringify({ title: "自动更新测试" }));
+  const revision = await cli(
+    "--file",
+    "latest",
+    "patch",
+    source.version,
+    patch,
+    "--out",
+    out,
+    "--pdf",
+    pdf,
+  );
+  assert.equal(revision.pages, 1);
+  assert.equal((await readFile(pdf)).subarray(0, 5).toString(), "%PDF-");
+  assert.equal((await cli("--file", out, "get")).data.title, "自动更新测试");
+  assert.equal(
+    (await cli("--file", source.path, "get")).data.title,
+    "求职简历 21",
+  );
+  await copy(revision.snapshot);
+  await p.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await p.waitForFunction(
+    () => document.querySelector("nav input")?.value === "自动更新测试",
+  );
   await title.fill("网页另存");
   await p.getByText("已保存至本地", { exact: true }).waitFor();
   await p.waitForFunction(async () => {
@@ -121,16 +149,17 @@ try {
   });
   await p.reload();
   await click("我的简历");
-  await click("同步版本");
+
   await p.waitForFunction(
-    () => document.querySelectorAll(".doc-card").length === 22,
+    () => document.querySelectorAll(".doc-card[data-snapshot]").length === 23,
   );
   assert.equal(
-    await p.locator(".doc-card b").first().innerText(),
-    "求职简历 21",
+    await p.locator(".doc-card[data-snapshot] b").first().innerText(),
+    "自动更新测试",
   );
+  await click("更多");
   await click("停止同步");
-  await p.getByText("同步文件夹", { exact: true }).waitFor();
+  await p.getByText("开启同步", { exact: true }).waitFor();
   await cli("sync", "off");
   assert(!(await cli("undo", r.version)).snapshot);
   console.log(

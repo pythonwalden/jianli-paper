@@ -112,6 +112,55 @@ function App({ record, syncMessage }) {
       notify("网页已保存，同步暂停，请检查「我的简历」中的文件夹权限。"),
     );
   }
+  useEffect(() => {
+    if (
+      !record ||
+      panel ||
+      editor !== null ||
+      busy ||
+      saved !== "ok" ||
+      preview ||
+      drawer
+    )
+      return;
+    let idle = true,
+      running = false;
+    async function onReturn() {
+      if (running || document.hidden || !idle) return;
+      const previous = library.current();
+      const unchanged = () =>
+        idle &&
+        !lock.current &&
+        previous === library.current() &&
+        !document.activeElement?.matches(
+          "input,textarea,[contenteditable=true]",
+        );
+      if (!unchanged()) return;
+      running = true;
+      try {
+        const { latest, warning } = await synchronize({ pullOnly: true });
+        if (latest && unchanged()) {
+          const doc = await library.openDoc(latest.id, unchanged);
+          if (doc) {
+            switchDoc(doc);
+            notify("已打开新版 · " + doc.data.title);
+          }
+        }
+        if (warning && idle) notify(warning);
+      } catch {
+        if (idle) notify("自动同步暂停，请在「我的简历」中恢复。");
+      } finally {
+        running = false;
+      }
+    }
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      idle = false;
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, [record, panel, editor, busy, saved, preview, drawer, data]);
   function write(next, key) {
     const token = ++revision.current;
     const merge =
