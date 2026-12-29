@@ -1,8 +1,9 @@
+import { applyPreset, dimensions } from "./typography.js";
 import { validate } from "./library.js";
 import { byName } from "./themes.js";
 
 const field =
-  /^(?:title|company|role|degree|pattern|person\.(?:name|info|school|mode|scale|position)|style\.(?:theme|color|size|heading|gap|pad|line|nameSize)|sections(?:\.(?:0|[1-9]\d?)\.(?:title|hidden|items(?:\.(?:0|[1-9]\d{0,2})\.(?:title|sub|date|city|body|tags))?))?)$/;
+  /^(?:title|company|role|degree|pattern|person\.(?:name|info|school|mode|scale|position)|style\.(?:theme|color|size|heading|gap|pad|line|nameSize|preset|font|photoPosition)|sections(?:\.(?:0|[1-9]\d?)\.(?:title|hidden|items(?:\.(?:0|[1-9]\d{0,2})\.(?:title|sub|date|city|body|tags))?))?)$/;
 export function applyChanges(data, changes) {
   if (
     !changes ||
@@ -15,8 +16,16 @@ export function applyChanges(data, changes) {
   const keys = Object.keys(changes);
   if (keys.includes("style.color") && keys.includes("style.theme"))
     throw Error("主题和自定义颜色只能选择一个");
+  if (Object.hasOwn(changes, "style.preset"))
+    next.style = applyPreset(data.style, changes["style.preset"]);
   for (const [key, value] of Object.entries(changes)) {
-    if (!field.test(key) || keys.some((k) => key.startsWith(k + ".")))
+    if (
+      (!field.test(key) &&
+        !(
+          key.startsWith("style.") && Object.hasOwn(dimensions, key.slice(6))
+        )) ||
+      keys.some((k) => key.startsWith(k + "."))
+    )
       throw Error("无效或重叠字段 " + key);
     const path = key.split("."),
       last = path.pop();

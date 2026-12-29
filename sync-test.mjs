@@ -110,7 +110,14 @@ try {
   const pdf = join(dir, "新版.pdf"),
     out = join(dir, "新版.json");
   const patch = join(dir, "修改.json");
-  await writeFile(patch, JSON.stringify({ title: "自动更新测试" }));
+  await writeFile(
+    patch,
+    JSON.stringify({
+      title: "自动更新测试",
+      "style.preset": "classic",
+      "style.entryGap": 13,
+    }),
+  );
   const revision = await cli(
     "--file",
     "latest",
@@ -133,6 +140,11 @@ try {
   await p.evaluate(() => window.dispatchEvent(new Event("focus")));
   await p.waitForFunction(
     () => document.querySelector("nav input")?.value === "自动更新测试",
+  );
+  assert.equal(await p.getByLabel("排版预设").inputValue(), "classic");
+  assert.equal(
+    await p.getByRole("slider", { name: "经历间距" }).inputValue(),
+    "13",
   );
   await title.fill("网页另存");
   await p.getByText("已保存至本地", { exact: true }).waitFor();

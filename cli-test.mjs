@@ -17,6 +17,7 @@ const cli = async (...args) =>
   );
 try {
   const { version } = await cli("new");
+  assert.equal((await cli("get")).data.style.preset, "academic");
   await assert.rejects(cli("new"), /EEXIST/);
   const next = await cli("set", version, "person.name", "测试名字");
   assert.equal((await cli("get")).data.person.name, "测试名字");
@@ -29,11 +30,19 @@ try {
     JSON.stringify({
       "sections.0.items.0.title": "测试大学",
       "style.theme": "哈尔滨工业大学",
+      "style.itemGap": 7,
+      "style.preset": "classic",
+      "style.photoPosition": "right",
     }),
   );
   const updated = await cli("patch", next.version, changes);
+  const custom = (await cli("get")).data.style;
+  assert.equal(custom.preset, "classic");
+  assert.equal(custom.itemGap, 7);
+  assert.equal(custom.photoPosition, "right");
   assert.equal((await cli("get")).data.sections[0].items[0].title, "测试大学");
   await cli("undo", updated.version);
+  assert.equal((await cli("get")).data.style.preset, "academic");
   assert.equal((await cli("get")).data.sections[0].items[0].title, "");
   const other = join(dir, "backup.json");
   await writeFile(
@@ -43,7 +52,9 @@ try {
   await assert.rejects(cli("--file", other, "get"), /index/);
   const selected = (...a) => cli("--file", other, "--index", "1", ...a);
   const old = await selected("get");
-  await selected("set", old.version, "title", "副本");
+  const copy = await selected("set", old.version, "title", "副本");
+  await selected("set", copy.version, "style.dateSize", "11.5");
+  assert.equal((await selected("get")).data.style.dateSize, 11.5);
   assert.equal((await cli("--file", other, "list"))[0].title, demo.title);
   assert.equal((await selected("get")).data.title, "副本");
   assert((await selected("check")).issues.length > 0);

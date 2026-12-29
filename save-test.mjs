@@ -14,7 +14,7 @@ try {
       .locator(selector)
       .first()
       .evaluate((el) => getComputedStyle(el).fontFamily);
-    assert.match(family, /^Calibri.*Resume Latin.*Resume Sans/);
+    assert.match(family, /Paper Latin.*Paper Serif/);
   }
   await p.evaluate(
     (files) =>
@@ -100,7 +100,7 @@ try {
     return data.match(/\/BaseFont\s*\/[^\s/]+/g);
   });
   assert.match(pdfFonts.join(" "), /Carlito/);
-  assert.match(pdfFonts.join(" "), /NotoSansSC/);
+  assert.match(pdfFonts.join(" "), /NotoSerifSC/);
   let downloads = 0;
   p.on("download", () => downloads++);
   await p.evaluate(() => {

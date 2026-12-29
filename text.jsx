@@ -8,11 +8,16 @@ import {
   RemoveFormatting,
 } from "lucide-react";
 import ranges from "./glyphs.json" with { type: "json" };
-const present = new Uint8Array(65536);
-for (const [a, b] of ranges) present.fill(1, a, b + 1);
-export const supported = (c) => !!present[c.codePointAt(0)];
-export function missing(s) {
-  return [...new Set([...s].filter((c) => c.trim() && !supported(c)))];
+import serifRanges from "./serif-glyphs.json" with { type: "json" };
+function coverage(ranges) {
+  const present = new Uint8Array(65536);
+  for (const [a, b] of ranges) present.fill(1, a, b + 1);
+  return present;
+}
+const sets = { sans: coverage(ranges), serif: coverage(serifRanges) };
+export const supported = (c, font = "sans") => !!sets[font][c.codePointAt(0)];
+export function missing(s, font) {
+  return [...new Set([...s].filter((c) => c.trim() && !supported(c, font)))];
 }
 export function safeLink(raw) {
   try {
@@ -81,12 +86,14 @@ export function ResumeLine({ line, className = "" }) {
     </div>
   );
 }
-export function Rich({ text }) {
+export function Rich({ text, projectLabel = false }) {
   const state = {},
     out = [];
   let pos = 0;
   function emit(s) {
     if (!s) return;
+    // Only replace spaced separators in visible text, never link targets or names.
+    if (projectLabel) s = s.replace(/[^\S\r\n]+·[^\S\r\n]+/g, "｜");
     const style = {
       fontWeight: state.b ? "bold" : undefined,
       fontStyle: state.i ? "italic" : undefined,

@@ -1,12 +1,5 @@
-export const style = {
-  color: "#a52b35",
-  size: 14,
-  line: 1.65,
-  gap: 16,
-  pad: 34,
-  nameSize: 29,
-  heading: 17,
-};
+import { applyPreset } from "./typography.js";
+export const style = applyPreset({ color: "#a52b35" }, "academic");
 export const row = (title = "", date = "", sub = "", city = "", body = "") => ({
   title,
   date,

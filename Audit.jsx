@@ -23,7 +23,7 @@ export function audit(data, count) {
   const formats = new Set();
   const starts = [];
   function inspect(text, index) {
-    const odd = missing(text);
+    const odd = missing(text, data.style.font);
     if (odd.length)
       add(
         "特殊字符需复核",
@@ -141,6 +141,12 @@ export function optimize(st) {
         v = Math.max(0, (i - 9) / 3);
       options.push({
         ...st,
+        ...(st.preset
+          ? {
+              itemGap: Math.round(at(st.itemGap, 0, t)),
+              entryGap: Math.round(at(st.entryGap, floor(st.entryGap, 3), t)),
+            }
+          : {}),
         gap: Math.round(at(st.gap, floor(st.gap, 6), t)),
         pad: Math.round(at(st.pad, floor(st.pad, 20), t)),
         line: at(st.line, floor(st.line, 1.3), u),
@@ -151,6 +157,10 @@ export function optimize(st) {
       const x = options[n];
       copy.style.setProperty("--pad", x.pad + "px");
       copy.style.setProperty("--gap", x.gap + "px");
+      if (st.preset) {
+        copy.style.setProperty("--item-gap", x.itemGap + "px");
+        copy.style.setProperty("--entry-gap", x.entryGap + "px");
+      }
       copy.style.fontSize = x.size + "px";
       copy.style.lineHeight = x.line;
       return copy.getBoundingClientRect().height <= 1123 - 2 * x.pad - 1;

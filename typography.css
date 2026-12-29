@@ -1,0 +1,183 @@
+/* Core first, then uncommon characters. Keep historical font faces isolated. */
+@font-face {
+  font-family: "Paper Latin";
+  src: local("Calibri"), url("/carlito.ttf");
+  font-weight: 400;
+  size-adjust: 106%;
+  unicode-range: U+0020-007E, U+00C0-017F;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Paper Latin";
+  src: local("Calibri Bold"), url("/carlito-bold.ttf");
+  font-weight: 700;
+  size-adjust: 106%;
+  unicode-range: U+0020-007E, U+00C0-017F;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Paper Serif";
+  src: url("/serif-400-v1-core.woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Paper Serif";
+  src: url("/serif-700-v1-core.woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Serif Extra";
+  src: url("/serif-400-v1-extra.woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Serif Extra";
+  src: url("/serif-700-v1-extra.woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Paper Sans";
+  src: url("/sans-core-v1.woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Paper Sans";
+  src: url("/sans-700-v1-core.woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sans Extra";
+  src: url("/sans-extra-v1.woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sans Extra";
+  src: url("/sans-700-v1-extra.woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+.pages[data-font="serif"] {
+  font-family: "Paper Latin", "Paper Serif", "Serif Extra", serif;
+}
+.pages[data-font="sans"] {
+  font-family: "Paper Latin", "Paper Sans", "Sans Extra", sans-serif;
+}
+.pages[data-font] {
+  font-synthesis-weight: none;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  color: #1c2026;
+}
+.pages[data-font] .profile {
+  gap: var(--header-gap);
+  padding-bottom: 2px;
+}
+.pages[data-font] .photo {
+  width: var(--photo);
+  height: calc(var(--photo) * 1.25);
+  flex: none;
+  order: var(--photo-order);
+}
+.pages[data-font] .identity strong {
+  margin: 0 0 6px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.pages[data-font] .school {
+  margin-top: 2px;
+}
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75em;
+  white-space: normal;
+}
+.contacts > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.contacts a {
+  word-break: break-all;
+}
+.contacts:empty {
+  min-height: 1lh;
+}
+.pages[data-font] h3 {
+  line-height: 1.45;
+  margin-bottom: 7px;
+  padding-left: 11px;
+}
+.pages[data-font] .pair {
+  align-items: baseline;
+}
+.pages[data-font] .pair > div:first-child {
+  min-width: 0;
+}
+.pages[data-font] .pair > div + div {
+  flex: none;
+}
+.pages[data-font] .pair:first-child > div:first-child {
+  font-size: var(--title-size);
+}
+.pages[data-font] .pair:first-child > div + div {
+  font-size: var(--date-size);
+  color: #39424d;
+}
+.pages[data-font] .line {
+  text-wrap: pretty;
+  line-break: strict;
+}
+.pages[data-font] .bullet {
+  padding-left: 1.5em;
+}
+.pages[data-font] .bullet-dot {
+  left: 0.59em;
+  width: 0.36em;
+  height: 0.36em;
+}
+.pages[data-font] .entry + .line,
+.pages[data-font] .line + .line {
+  margin-top: var(--item-gap);
+}
+.pages[data-font] :is(.entry, .line) + .entry,
+.pages[data-font] .line.new-item {
+  margin-top: var(--entry-gap);
+}
+.layout-picker {
+  display: grid;
+  gap: 9px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.layout-picker label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.layout-picker select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+  background: white;
+  color: inherit;
+  max-width: 65%;
+  font: inherit;
+}
+.layout-picker button {
+  color: var(--accent);
+  justify-self: end;
+  font-size: 12px;
+}
+.layout-picker small {
+  color: #536170;
+  line-height: 1.6;
+}

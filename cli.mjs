@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { resolve, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID, createHash } from "node:crypto";
+import { dimensions } from "./typography.js";
 import { blank, validate } from "./library.js";
 import { applyChanges } from "./changes.js";
 import { configure, syncPath, publish, versions } from "./cli-sync.mjs";
@@ -197,6 +198,8 @@ async function main() {
         const [, key, value] = values;
         changes = {
           [key]:
+            (key.startsWith("style.") &&
+              Object.hasOwn(dimensions, key.slice(6))) ||
             /^style\.(?:size|heading|line|gap|pad|nameSize)$|^person\.scale$/.test(
               key,
             )

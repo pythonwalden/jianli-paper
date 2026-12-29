@@ -38,6 +38,8 @@ import Editor from "./Editor";
 import { demo, style, section } from "./sample";
 import "./sans.css";
 import "./style.css";
+import "./typography.css";
+import { applyPreset, dimensions, labels } from "./typography";
 import "./workspace.css";
 import "./studio.css";
 import { Portrait, Flight, useOutline } from "./Studio";
@@ -434,6 +436,14 @@ function App({ record, syncMessage }) {
     area.classList.toggle("try-color", !!color);
     area.style.setProperty("--trial", color || "");
   }
+  const control = (key) => {
+    const [label, ...args] = dimensions[key];
+    return (
+      <React.Fragment key={key}>
+        {slider(label, key, ...args, " px")}
+      </React.Fragment>
+    );
+  };
   function slider(label, k, min, max, step, unit) {
     return (
       <div className="slider">
@@ -761,6 +771,47 @@ function App({ record, syncMessage }) {
               重置
             </button>
           </h2>
+          <div className="layout-picker">
+            <label>
+              排版预设
+              <select
+                aria-label="排版预设"
+                value={st.preset || ""}
+                onChange={(e) => update(applyPreset(st, e.target.value))}
+              >
+                {!st.preset && (
+                  <option value="" disabled>
+                    原版布局（保留）
+                  </option>
+                )}
+                {Object.entries(labels).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {st.preset ? (
+              <>
+                <label>
+                  中文字体
+                  <select
+                    aria-label="中文字体"
+                    value={st.font}
+                    onChange={(e) => update({ font: e.target.value })}
+                  >
+                    <option value="serif">思源宋体</option>
+                    <option value="sans">思源黑体</option>
+                  </select>
+                </label>
+                <button onClick={() => update(applyPreset(st, st.preset))}>
+                  恢复本预设参数
+                </button>
+              </>
+            ) : (
+              <small>选择新预设后可调整细节，撤销可恢复原布局。</small>
+            )}
+          </div>
           <h4>主题颜色</h4>
           <ThemePicker
             active={theme}
@@ -807,7 +858,8 @@ function App({ record, syncMessage }) {
           <hr />
           <h4>字体大小</h4>
           <div className="typefaces">
-            中文 · 思源黑体　西文 · Calibri
+            中文 · {st.font === "serif" ? "思源宋体" : "思源黑体"}　西文 ·
+            Calibri
             {calibri ? (
               <div>PDF 已启用本机 Calibri</div>
             ) : (
@@ -823,12 +875,36 @@ function App({ record, syncMessage }) {
           </div>
           {slider("姓名", "nameSize", 21, 40, 1, " px")}
           {slider("模块标题", "heading", 14, 24, 1, " px")}
+          {st.preset && ["titleSize", "dateSize"].map(control)}
           {slider("正文", "size", 11, 18, 0.5, " px")}
           <hr />
           <h4>间距与边距</h4>
           {slider("行间距", "line", 1.15, 2, 0.05, " 倍")}
+          {st.preset && ["itemGap", "entryGap"].map(control)}
           {slider("模块间距", "gap", 4, 30, 1, " px")}
           {slider("页面边距", "pad", 18, 60, 1, " px")}
+          {st.preset && (
+            <>
+              <h4>个人信息</h4>
+              <div className="layout-picker">
+                <label>
+                  照片位置
+                  <select
+                    aria-label="照片位置"
+                    value={st.photoPosition}
+                    onChange={(e) => update({ photoPosition: e.target.value })}
+                  >
+                    <option value="left">左侧</option>
+                    <option value="right">右侧</option>
+                  </select>
+                </label>
+              </div>
+              {["photoWidth", "headerGap"].map(control)}
+              <button className="outline" onClick={() => start(-1)}>
+                调整校徽大小和位置
+              </button>
+            </>
+          )}
         </aside>
       </main>
       {panel === "audit" && (

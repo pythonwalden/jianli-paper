@@ -1,3 +1,4 @@
+import { validatedLayout } from "./typography.js";
 import { demo, style, section } from "./sample.js";
 export const blank = () => ({
   title: "我的简历",
@@ -248,7 +249,10 @@ export function validate(x) {
   const result = {
     title: str(x.title),
     person,
-    style: { ...s, theme: s.theme == null ? s.theme : str(s.theme) },
+    style: {
+      ...validatedLayout(s),
+      theme: s.theme == null ? s.theme : str(s.theme),
+    },
     sections: sections.map((a) => {
       if (
         !Array.isArray(a.items) ||

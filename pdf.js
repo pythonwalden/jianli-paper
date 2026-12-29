@@ -1,7 +1,47 @@
 import { jsPDF } from "jspdf";
 import { supported } from "./text";
 import { prepareWordmark } from "./wordmark";
-let font, carlito;
+// Inline-block bottom sits on the alphabetic baseline. Measure offsets
+// from actual browser text ranges once per font, including fallback glyphs.
+function baselineProbe() {
+  const parent = document.createElement("div");
+  parent.style.cssText =
+    "visibility:hidden;position:fixed;top:0;left:0;white-space:nowrap";
+  const marker = document.createElement("span");
+  marker.style.cssText = "display:inline-block;width:0;height:0";
+  const text = document.createTextNode("A中");
+  parent.append(text, marker);
+  document.body.append(parent);
+  const values = new Map();
+  return {
+    remove: () => parent.remove(),
+    offset(css, latin) {
+      const font =
+        css.fontStyle +
+        " " +
+        css.fontWeight +
+        " " +
+        css.fontSize +
+        " " +
+        css.fontFamily;
+      if (!values.has(font)) {
+        parent.style.font = font;
+        const range = document.createRange();
+        const y = marker.getBoundingClientRect().top;
+        values.set(
+          font,
+          [0, 1].map((i) => {
+            range.setStart(text, i);
+            range.setEnd(text, i + 1);
+            return y - range.getBoundingClientRect().top;
+          }),
+        );
+      }
+      return values.get(font)[latin ? 0 : 1];
+    },
+  };
+}
+
 async function asset(path) {
   const cache = await window.caches?.open("jianli-font-v1").catch(() => null);
   const url = new URL(path, document.baseURI);
@@ -41,25 +81,33 @@ export async function download(
   calibri,
   { returnBlob = false } = {},
 ) {
-  const [sans, latin] = await Promise.all([
-    font ?? loadFont("sans-v1.ttf"),
-    calibri ? loadFont(calibri) : (carlito ?? loadFont("carlito.ttf")),
-  ]);
-  font = sans;
-  if (!calibri) carlito = latin;
+  const el = document.querySelector(".measure");
+  const layout = el.closest(".pages").dataset.font;
+  const serif = layout === "serif";
+  const chinese = serif ? "NotoSerifSC" : "NotoSansSC";
+  const western = calibri ? "Calibri" : "Carlito";
+  const faces = [
+    [chinese, serif ? "serif-400-v1.ttf" : "sans-v1.ttf"],
+    [chinese + "-Bold", serif ? "serif-700-v1.ttf" : "sans-700-v1.ttf"],
+    [western, calibri?.normal || "carlito.ttf"],
+    [western + "-Bold", calibri?.bold || "carlito-bold.ttf"],
+  ];
+  const loaded = await Promise.all(faces.map(([, source]) => loadFont(source)));
   const doc = new jsPDF({
     unit: "pt",
     format: "a4",
     compress: true,
     putOnlyUsedFonts: true,
   });
-  doc.addFileToVFS("sans-v1.ttf", font);
-  doc.addFont("sans-v1.ttf", "NotoSansSC", "normal");
-  const western = calibri ? "Calibri" : "Carlito";
-  doc.addFileToVFS("latin.ttf", latin);
-  doc.addFont("latin.ttf", western, "normal");
+  faces.forEach(([family], i) => {
+    const file = family + ".ttf";
+    doc.addFileToVFS(file, loaded[i]);
+    doc.addFont(file, family, "normal");
+  });
   await document.fonts.ready;
-  const el = document.querySelector(".measure");
+  await new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  );
   await Promise.all(
     [...el.querySelectorAll("img")].map(async (img) => {
       if (!img.complete)
@@ -89,6 +137,7 @@ export async function download(
       rect.height * ratio,
     ];
   }
+  const probe = baselineProbe();
   function paint(node) {
     if (node.nodeType === 1) {
       let [x, y, w, h] = position(node.getBoundingClientRect());
@@ -171,38 +220,39 @@ export async function download(
       if (!ch.trim()) continue;
       const [x, y, w, h] = position(range.getBoundingClientRect());
       if (!w || !h) continue;
-      if (!supported(ch) || ch.length > 1) {
+      if (!supported(ch, layout) || ch.length > 1) {
         fallback(doc, ch, x, y, w, h, css);
         continue;
       }
-      if (
-        css.textDecorationLine.includes("underline") ||
-        node.parentElement.closest("a")
-      ) {
+      const latinChar = /^[!-~\u00c0-\u017f]$/.test(ch);
+      const baseline = layout
+        ? y + probe.offset(css, latinChar) * ratio
+        : y + h / 2 + 0.36 * size;
+      if (css.textDecorationLine.includes("underline")) {
         doc.setLineWidth(0.045 * size);
-        doc.line(x, y + h / 2 + 0.48 * size, x + w, y + h / 2 + 0.48 * size);
+        doc.line(x, baseline + 0.12 * size, x + w, baseline + 0.12 * size);
         doc.setLineWidth(0.032 * size);
       }
-      const latinChar = /^[!-~\u00c0-\u017f]$/.test(ch);
-      doc.setFont(latinChar ? western : "NotoSansSC", "normal");
+      doc.setFont(
+        (latinChar ? western : chinese) + (bold ? "-Bold" : ""),
+        "normal",
+      );
+      doc.setFontSize(size * (layout && latinChar ? 1.06 : 1));
       const glyph = doc.getTextWidth(ch);
       if (!glyph) continue;
       const opt = {
-        renderingMode: bold ? "fillThenStroke" : "fill",
         horizontalScale: Math.min(1, w / glyph),
       };
       if (italic)
-        doc.text(
-          ch,
-          x,
-          y + h / 2 + 0.36 * size,
-          opt,
-          new doc.Matrix(1, 0, 0.18, 1, 0, 0),
-        );
-      else doc.text(ch, x, y + h / 2 + 0.36 * size, opt);
+        doc.text(ch, x, baseline, opt, new doc.Matrix(1, 0, 0.18, 1, 0, 0));
+      else doc.text(ch, x, baseline, opt);
     }
   }
-  paint(el);
+  try {
+    paint(el);
+  } finally {
+    probe.remove();
+  }
   if (returnBlob) return doc.output("blob");
   if (!file) {
     doc.save(name);

@@ -64,3 +64,48 @@ node cli.mjs pdf "简历.pdf"
 - `person` 下的 `name`、`info`、`school`、`mode`、`scale`、`position`。更换学校会清除自定义横标。
 - `style` 下的 `theme`、`color`、`size`、`heading`、`nameSize`、`pad`、`gap`、`line`。主题与自定义颜色二选一。
 - `sections.N.title`、`sections.N.hidden`，以及 `sections.N.items.M` 下的 `title`、`date`、`sub`、`city`、`body`、`tags`。新增或重排时用 `patch` 提交修改后的完整 `sections` 或 `sections.N.items` 数组，保留其他条目。
+
+## 排版预设与细调
+
+新建简历默认使用学术宋体。旧 JSON 没有 `style.preset` 时继续使用旧布局，原有字号、行间距等参数仍可单独修改。要启用新的细调项，请在同一次修改中指定预设。再次指定预设会恢复该预设的排版参数，保留主题色、照片、校徽与正文。同一个补丁里单独指定的参数优先，与字段顺序无关。
+
+```json
+{
+  "style.preset": "academic",
+  "style.font": "serif",
+  "style.titleSize": 12.5,
+  "style.dateSize": 12,
+  "style.line": 1.5,
+  "style.itemGap": 5,
+  "style.entryGap": 8,
+  "style.gap": 17,
+  "style.photoWidth": 84,
+  "style.photoPosition": "left",
+  "style.headerGap": 18,
+  "person.position": "right",
+  "person.scale": 100
+}
+```
+
+将补丁保存为 `排版.json`，以原件的 `get` 结果核对版本，按下例另存。
+
+```powershell
+$r = node cli.mjs --file 原件.json get | ConvertFrom-Json
+node cli.mjs --file 原件.json patch $r.version 排版.json --out 新版.json --pdf 新版.pdf
+node cli.mjs --file 新版.json check
+```
+
+| 路径 | 可用值或范围 | 用途 |
+| --- | --- | --- |
+| `style.preset` | `academic` 学术宋体、`classic` 经典求职、`modern` 现代简约 | 选择基础布局 |
+| `style.font` | `serif`、`sans` | 中文宋体、黑体 |
+| `style.titleSize`、`style.dateSize` | 11–22、10–18 px | 公司、学校或项目名称和右侧日期 |
+| `style.nameSize`、`style.heading`、`style.size` | 21–40、14–24、11–18 px | 姓名、模块标题和正文 |
+| `style.line` | 1.15–2 倍 | 同一段落内的行高 |
+| `style.itemGap`、`style.entryGap`、`style.gap` | 0–14、0–24、4–30 px | 条目、经历和模块之间的留白 |
+| `style.pad` | 18–60 px | 页面边距 |
+| `style.photoWidth`、`style.photoPosition` | 56–120 px、`left` 或 `right` | 照片宽度及位置，宽高比保持 4∶5 |
+| `style.headerGap` | 6–32 px | 照片、基本信息与校徽之间的间隔 |
+| `person.scale`、`person.position` | 60–135%、`left` 或 `right` | 校徽缩放和位置 |
+
+联系方式用竖线 `|` 或 `｜` 表示可换行的分组，换行符表示主动换行。标签与链接放在同一组里。正文用换行区分条目，前缀 `- ` 生成悬挂缩进的圆点列表，自动折行不会重复加条目间距。CLI 导出使用内置 Carlito 及其粗体。

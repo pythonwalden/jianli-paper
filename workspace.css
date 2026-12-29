@@ -199,6 +199,10 @@ nav .brand svg:last-child {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+/* Keep contact links active, even for imported labels with inline [u]. */
+.pages .identity :is(a, span) {
+  text-decoration: none !important;
+}
 @media (max-width: 700px) {
   .lib-actions,
   .lib-tabs,

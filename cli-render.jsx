@@ -53,7 +53,10 @@ window.renderResume = async ({ data, pdf }) => {
       r.readAsDataURL(blob);
     });
     result.base64 = url.split(",")[1];
-    result.missing = missing(document.querySelector(".measure").textContent);
+    result.missing = missing(
+      document.querySelector(".measure").textContent,
+      data.style.font,
+    );
   }
   return result;
 };

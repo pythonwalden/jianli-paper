@@ -37,7 +37,13 @@ export async function render(data, pdf) {
       return route.fulfill({ path: join(root, "public", path) });
     });
     await page.goto("https://jianli.invalid/");
-    for (const name of ["sans.css", "style.css", "workspace.css", "studio.css"])
+    for (const name of [
+      "sans.css",
+      "style.css",
+      "workspace.css",
+      "studio.css",
+      "typography.css",
+    ])
       await page.addStyleTag({ path: join(root, name) });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     const { base64, ...result } = await page.evaluate(

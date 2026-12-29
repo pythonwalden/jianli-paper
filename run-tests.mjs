@@ -8,6 +8,7 @@ try {
   for (const file of [
     "studio-test.mjs",
     "cli-test.mjs",
+    "typography-test.mjs",
     "sync-test.mjs",
     "smoke.mjs",
     "theme-test.mjs",
