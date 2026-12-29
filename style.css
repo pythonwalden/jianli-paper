@@ -389,6 +389,8 @@ article {
   object-fit: cover;
 }
 .identity {
+  overflow-wrap: anywhere;
+  min-width: 0;
   flex: 1;
   white-space: pre-wrap;
 }
@@ -400,6 +402,7 @@ article {
   letter-spacing: 2px;
 }
 .school {
+  gap: calc(10px * var(--factor, 1));
   display: flex;
   align-items: center;
   margin-top: 4px;

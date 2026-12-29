@@ -1,3 +1,4 @@
+import { SchoolLogo } from "./SchoolLogo";
 import React, { useState } from "react";
 import {
   Check,
@@ -17,7 +18,7 @@ function Chip({ item }) {
   return (
     <>
       {item.badge ? (
-        <img loading="lazy" alt="" src={"badges/" + item.badge + ".png"} />
+        <SchoolLogo name={item.name} icon={25} />
       ) : (
         <span className="brand-color" style={{ background: item.color }} />
       )}

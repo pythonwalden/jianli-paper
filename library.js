@@ -242,7 +242,7 @@ export function validate(x) {
     mode: ["auto", "crest", "hide"].includes(p.mode) ? p.mode : "auto",
     position: ["left", "right"].includes(p.position) ? p.position : "right",
     scale: Number.isFinite(p.scale)
-      ? Math.min(125, Math.max(60, p.scale))
+      ? Math.min(135, Math.max(60, p.scale))
       : 100,
   };
   const result = {

@@ -3,7 +3,8 @@ import { X, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { FormatField } from "./text";
 import { section, row } from "./sample";
 import schools from "./schools.json" with { type: "json" };
-import { badge, Wordmark } from "./Paper";
+import { SchoolLogo } from "./SchoolLogo";
+import { Wordmark } from "./Paper";
 export const choices = {
   edu: "教育经历",
   text: "个人总结",
@@ -114,7 +115,7 @@ export default function Editor({ initial, index, close: exit, save }) {
                     find(false);
                   }}
                 >
-                  <img src={badge(n)} />
+                  <SchoolLogo name={n} icon={22} />
                   {n}
                 </button>
               ))}
@@ -226,7 +227,7 @@ export default function Editor({ initial, index, close: exit, save }) {
                               aria-label="校徽大小"
                               type="range"
                               min="60"
-                              max="125"
+                              max="135"
                               step="5"
                               value={s.scale || 100}
                               onChange={(e) =>

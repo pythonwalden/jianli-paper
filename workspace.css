@@ -284,14 +284,16 @@ nav .brand svg:last-child {
   }
 }
 .school .wordmark {
-  width: calc(190px * var(--factor, 1));
-  max-height: calc(66px * var(--factor, 1));
+  width: calc(237.5px * var(--factor, 1));
+  max-height: calc(82.5px * var(--factor, 1));
 }
 .school .crest {
-  width: calc(48px * var(--factor, 1));
-  height: calc(48px * var(--factor, 1));
+  width: calc(60px * var(--factor, 1));
+  height: calc(60px * var(--factor, 1));
 }
 .badge-setup {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 12px;
   padding: 12px;
@@ -300,6 +302,16 @@ nav .brand svg:last-child {
 }
 .badge-setup .school {
   order: 0 !important;
+}
+@container (max-width: 321px) {
+  .badge-setup .school {
+    zoom: 0.78;
+  }
+}
+@container (max-width: 251px) {
+  .badge-setup .school {
+    zoom: 0.65;
+  }
 }
 .badge-setup .chips button[aria-pressed="false"] {
   background: white;

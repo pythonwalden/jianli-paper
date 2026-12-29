@@ -11,6 +11,7 @@ try {
     "sync-test.mjs",
     "smoke.mjs",
     "theme-test.mjs",
+    "logos-test.mjs",
     "folder-test.mjs",
     "save-test.mjs",
     "workflow-test.mjs",

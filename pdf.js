@@ -100,10 +100,19 @@ export async function download(
       }
       if (node.tagName === "IMG") {
         const c = document.createElement("canvas");
-        c.width = node.naturalWidth;
-        c.height = node.naturalHeight;
-        c.getContext("2d").drawImage(node, 0, 0);
-        if (node.classList.contains("wordmark")) {
+        const crop = node.dataset.crop?.split(",").map(Number);
+        const [sx, sy, sw, sh] = crop || [
+          0,
+          0,
+          node.naturalWidth,
+          node.naturalHeight,
+        ];
+        if (crop)
+          [x, y, w, h] = position(node.parentElement.getBoundingClientRect());
+        c.width = sw;
+        c.height = sh;
+        c.getContext("2d").drawImage(node, sx, sy, sw, sh, 0, 0, sw, sh);
+        if (!crop && node.classList.contains("wordmark")) {
           const scale = Math.min(w / c.width, h / c.height);
           x += w - c.width * scale;
           w = c.width * scale;

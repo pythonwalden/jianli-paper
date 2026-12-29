@@ -6,7 +6,7 @@ export const W = 794,
 export const badge = (name) =>
   schools[name] ? "badges/" + schools[name].id + ".png" : "";
 import wordmarks from "./wordmarks.json" with { type: "json" };
-import { prepareWordmark } from "./wordmark";
+import { SchoolLogo } from "./SchoolLogo";
 export function Wordmark({ person }) {
   const name = person.school;
   const school = schools[name];
@@ -16,7 +16,7 @@ export function Wordmark({ person }) {
     person.mode !== "crest" &&
     (person.wordmark || (path && "wordmarks/" + path));
   if (!original && !school) return null;
-  const mark = original && !person.wordmark ? wordmarks[name] : null;
+
   return (
     <div
       className="school"
@@ -25,17 +25,11 @@ export function Wordmark({ person }) {
         "--factor": (person.scale || 100) / 100,
       }}
     >
-      <img
-        key={original || badge(name)}
-        className={original ? "wordmark" : "crest"}
-        data-reverse={mark?.reverse}
-        data-crest-width={mark?.crestWidth}
-        onLoad={
-          mark?.reverse ? (e) => prepareWordmark(e.currentTarget) : undefined
-        }
-        src={original || badge(name)}
-        alt={name || "校名横标"}
-      />
+      {original && person.wordmark ? (
+        <img className="wordmark" src={original} alt={name || "校名横标"} />
+      ) : (
+        <SchoolLogo name={name} combined={!!original} />
+      )}
     </div>
   );
 }
