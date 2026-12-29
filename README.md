@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://huangzhenyang.cn/resume/">在线编辑 ↗</a></strong>　·　<a href="https://huangzhenyang.cn/#jianli">对比三套排版</a>　·　<a href="docs/guide.md">使用指南</a>　·　<a href="CLI.md">CLI 文档</a>
+  <strong><a href="https://huangzhenyang.cn/resume/">在线编辑 ↗</a></strong> · <a href="https://huangzhenyang.cn/#jianli">排版对比</a> · <a href="docs/guide.md">使用指南</a>
 </p>
 
 **简页**是一款开源的中文简历编辑器。边写边实时预览 A4 简历，检查分页后直接下载 PDF。无需注册，简历和照片保存在你的浏览器里。
