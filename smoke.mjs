@@ -25,6 +25,24 @@ try {
     Promise.all([...document.images].map((i) => i.decode())),
   );
   await p.waitForTimeout(700);
+  const dots = await p.locator(".measure .bullet-dot").evaluateAll((items) =>
+    items.map((dot) => {
+      const rect = dot.getBoundingClientRect();
+      const line = dot.parentElement;
+      const offset =
+        rect.top + rect.height / 2 - line.getBoundingClientRect().top;
+      return (
+        rect.width === rect.height &&
+        rect.width >= 4 &&
+        Math.abs(offset - parseFloat(getComputedStyle(line).lineHeight) / 2) <
+          0.5
+      );
+    }),
+  );
+  assert(
+    dots.length && dots.every(Boolean),
+    "Round bullets align to the first line",
+  );
   console.log(
     await p.locator(".paperinfo").innerText(),
     await p.locator(".measure").boundingBox(),

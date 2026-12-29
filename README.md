@@ -2,7 +2,7 @@
 
 [在线编辑](https://huangzhenyang.cn/resume/) · [源码](https://github.com/pythonwalden/jianli-paper)
 
-高清校徽、中文黑体排版，一键下载 PDF。简页 CLI 修改时保留原版，开启同步后打开或切回网页就能看到新版。无需注册。
+用高清校徽和中文黑体排版，实时预览 A4 简历，一键导出 PDF。简页 CLI 修改时保留原版，开启同步后可在网页查看各版。无需注册。
 
 ![简页编辑器，左侧管理模块，中间预览 A4 简历，右侧调整样式](preview.png)
 

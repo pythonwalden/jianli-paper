@@ -31,7 +31,7 @@ export function Wordmark({ person }) {
     </div>
   );
 }
-import { Rich } from "./text";
+import { Rich, ResumeLine } from "./text";
 function Content({ data, edit }) {
   let { person: p, sections } = data;
   function block(index, content) {
@@ -97,15 +97,7 @@ function Content({ data, edit }) {
                   )}
                   {r.body &&
                     r.body.split("\n").map((l, k) => (
-                      <div
-                        className={
-                          "unit line " + (l.startsWith("- ") ? "bullet" : "")
-                        }
-                        key={k}
-                      >
-                        {l.startsWith("- ") && <span>•</span>}
-                        <Rich text={l.replace(/^- /, "") || " "} />
-                      </div>
+                      <ResumeLine className="unit line" key={k} line={l} />
                     ))}
                 </React.Fragment>
               ))}

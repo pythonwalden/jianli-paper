@@ -469,9 +469,16 @@ article {
   position: relative;
   padding-left: 19px;
 }
-.bullet > span:first-child {
+.bullet-dot {
   position: absolute;
-  left: 4px;
+  left: 8px;
+  top: 0.5lh;
+  transform: translate(-50%, -50%);
+  width: 0.35em;
+  height: 0.35em;
+  border-radius: 50%;
+  background: currentColor;
+  print-color-adjust: exact;
 }
 h4 {
   margin: 24px 0 16px;

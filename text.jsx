@@ -72,6 +72,15 @@ function linked(text, key, style, href) {
 }
 const tokens =
   /\*\*|\[(?:\/?(?:i|u|b)|color=#[\da-fA-F]{6}|\/color|link=[^\]\n]{1,1500}|\/link)\]/g;
+export function ResumeLine({ line, className = "" }) {
+  const bullet = line.startsWith("- ");
+  return (
+    <div className={bullet ? className + " bullet" : className}>
+      {bullet && <span className="bullet-dot" aria-hidden="true" />}
+      <Rich text={(bullet ? line.slice(2) : line) || " "} />
+    </div>
+  );
+}
 export function Rich({ text }) {
   const state = {},
     out = [];
@@ -218,7 +227,9 @@ export function FormatField({ value, onChange, rows }) {
       />
       {value && (
         <div className="rich-view">
-          <Rich text={value.replace(/^- /gm, "• ")} />
+          {value.split("\n").map((line, i) => (
+            <ResumeLine key={i} line={line} />
+          ))}
         </div>
       )}
     </div>

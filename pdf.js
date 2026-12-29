@@ -92,6 +92,15 @@ export async function download(
   function paint(node) {
     if (node.nodeType === 1) {
       let [x, y, w, h] = position(node.getBoundingClientRect());
+      if (node.classList.contains("bullet-dot")) {
+        const rgb = getComputedStyle(node)
+          .color.match(/\d+/g)
+          .slice(0, 3)
+          .map(Number);
+        doc.setFillColor(...rgb);
+        doc.circle(x + w / 2, y + h / 2, w / 2, "F");
+        return;
+      }
       if (node.tagName === "A") {
         for (const r of node.getClientRects()) {
           const [ax, ay, aw, ah] = position(r);
