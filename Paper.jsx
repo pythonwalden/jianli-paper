@@ -1,0 +1,189 @@
+import React, { useLayoutEffect, useState, useRef } from "react";
+import { Pencil } from "lucide-react";
+import schools from "./schools.json";
+export const W = 794,
+  H = 1123;
+export const badge = (name) =>
+  schools[name] ? "badges/" + schools[name].id + ".png" : "";
+function Rich({ text }) {
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((s, i) => (i % 2 ? <b key={i}>{s.slice(2, -2)}</b> : s));
+}
+function Content({ data, edit }) {
+  let { person: p, sections } = data;
+  function block(index, content) {
+    return (
+      <section key={index} onClick={() => edit?.(index)}>
+        {edit && (
+          <button className="edit">
+            <Pencil size={14} />
+            编辑
+          </button>
+        )}
+        {content}
+      </section>
+    );
+  }
+  return (
+    <>
+      {block(
+        -1,
+        <div className="profile unit">
+          {p.photo && <img className="photo" src={p.photo} />}
+          <div className="identity">
+            <strong>{p.name}</strong>
+            <div>{p.info}</div>
+          </div>
+          {badge(p.school) && (
+            <div className="school">
+              <img src={badge(p.school)} />
+              <b>{p.school}</b>
+            </div>
+          )}
+        </div>,
+      )}
+      {sections.map(
+        (s, i) =>
+          !s.hidden &&
+          block(
+            i,
+            <>
+              <h3 className="unit keep">{s.title}</h3>
+              {s.items.map((r, j) => (
+                <React.Fragment key={j}>
+                  {(r.title || r.date || r.sub || r.city) && (
+                    <div className={"unit entry " + (r.body ? "keep" : "")}>
+                      <div className="pair">
+                        <div>
+                          <b>{r.title}</b>
+                          {s.type === "edu" &&
+                            (r.tags ?? schools[r.title]?.tags)?.map((t) => (
+                              <span key={t} className="tag">
+                                {t}
+                              </span>
+                            ))}
+                        </div>
+                        <div>{r.date}</div>
+                      </div>
+                      <div className="pair">
+                        <div>{r.sub}</div>
+                        <div>{r.city}</div>
+                      </div>
+                    </div>
+                  )}
+                  {r.body &&
+                    r.body.split("\n").map((l, k) => (
+                      <div
+                        className={
+                          "unit line " + (l.startsWith("- ") ? "bullet" : "")
+                        }
+                        key={k}
+                      >
+                        {l.startsWith("- ") && <span>•</span>}
+                        <Rich text={l.replace(/^- /, "") || " "} />
+                      </div>
+                    ))}
+                </React.Fragment>
+              ))}
+            </>,
+          ),
+      )}
+    </>
+  );
+}
+function paginate(el, max) {
+  const top = el.getBoundingClientRect().top,
+    starts = [0];
+  let start = 0;
+  const next = (y) => {
+    if (y > start + 0.1) {
+      starts.push(y);
+      start = y;
+    }
+  };
+  const blocks = [...el.querySelectorAll(".unit")];
+  blocks.forEach((b, i) => {
+    const rect = b.getBoundingClientRect(),
+      y = rect.top - top,
+      h = rect.height;
+    let end = rect.bottom - top;
+    for (
+      let k = i;
+      blocks[k]?.classList.contains("keep") && blocks[k + 1];
+      k++
+    ) {
+      const following = blocks[k + 1].getBoundingClientRect().bottom - top;
+      if (following - y > max) {
+        end =
+          blocks[k + 1].getBoundingClientRect().top -
+          top +
+          parseFloat(getComputedStyle(blocks[k + 1]).lineHeight);
+        break;
+      }
+      end = following;
+    }
+    if (
+      end - start > max &&
+      (h <= max || !blocks[i - 1]?.classList.contains("keep"))
+    )
+      next(y);
+    const line = parseFloat(getComputedStyle(b).lineHeight);
+    while (y + h - start > max + 0.1)
+      next(y + Math.floor((start + max - y) / line) * line);
+  });
+  return starts;
+}
+export default function Paper({ data, edit, zoom, onCount }) {
+  const ref = useRef(),
+    [starts, set] = useState([0]);
+  const { color, size, line, gap, pad } = data.style;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    function layout() {
+      let a = paginate(el, H - 2 * pad);
+      set(a);
+      onCount(a.length);
+    }
+    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [data]);
+  return (
+    <div
+      className="pages"
+      style={{
+        "--name": data.style.nameSize + "px",
+        "--heading": data.style.heading + "px",
+        "--theme": color,
+        "--gap": gap + "px",
+        "--pad": pad + "px",
+        fontSize: size,
+        lineHeight: line,
+        width: W * zoom,
+      }}
+    >
+      <div ref={ref} className="measure">
+        <Content data={data} />
+      </div>
+      {starts.map((y, i) => (
+        <div key={i} className="sheet" style={{ height: H * zoom }}>
+          <article data-y={y} style={{ transform: "scale(" + zoom + ")" }}>
+            <div
+              className="crop"
+              style={{ height: (starts[i + 1] ?? y + H - 2 * pad) - y }}
+            >
+              <div
+                className="content"
+                style={{ transform: "translateY(-" + y + "px)" }}
+              >
+                <Content data={data} edit={edit} />
+              </div>
+            </div>
+          </article>
+        </div>
+      ))}
+    </div>
+  );
+}

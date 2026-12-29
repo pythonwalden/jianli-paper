@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <script>
+      if (location.pathname === "/resume")
+        document.head.append(
+          Object.assign(document.createElement("base"), { href: "/resume/" }),
+        );
+    </script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>简页 · 在线简历编辑器</title>
+    <link rel="icon" href="./mark.svg" />
+  </head>
+  <body style="margin: 0">
+    <div id="root"></div>
+    <script type="module" src="./main.jsx"></script>
+  </body>
+</html>
