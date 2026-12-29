@@ -80,7 +80,7 @@ try {
   const q = await b.newPage();
   await q.goto(url);
   await q.waitForSelector("article");
-  await q.route("**/sc.ttf", (r) => r.abort());
+  await q.route("**/song.ttf", (r) => r.abort());
   await q.evaluate(() => {
     window.print = () => (window.printed = true);
   });

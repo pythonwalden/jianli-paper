@@ -4,7 +4,7 @@ import { prepareWordmark } from "./wordmark";
 let font;
 async function asset() {
   const cache = await window.caches?.open("jianli-font-v1").catch(() => null);
-  const url = new URL("sc.ttf", document.baseURI);
+  const url = new URL("song.ttf", document.baseURI);
   const hit = await cache?.match(url).catch(() => null);
   if (hit) return hit;
   const response = await fetch(url);
@@ -22,7 +22,7 @@ function fallback(doc, ch, x, y, w, h, css) {
     css.fontWeight +
     " " +
     size * 0.75 * scale +
-    'px "Microsoft YaHei","SimSun-ExtB","Segoe UI Emoji",sans-serif';
+    "px " + css.fontFamily;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = css.color;
@@ -46,8 +46,9 @@ export async function download(name, file) {
     compress: true,
     putOnlyUsedFonts: true,
   });
-  doc.addFileToVFS("sc.ttf", font);
-  doc.addFont("sc.ttf", "SC", "normal");
+  doc.addFileToVFS("song.ttf", font);
+  doc.addFont("song.ttf", "NotoSerifSC", "normal");
+  await document.fonts.ready;
   const el = document.querySelector(".measure");
   await Promise.all(
     [...el.querySelectorAll("img")].map(async (img) => {
@@ -124,7 +125,8 @@ export async function download(name, file) {
       size = parseFloat(css.fontSize) * ratio;
     const bold = Number(css.fontWeight) >= 600,
       range = document.createRange();
-    doc.setFont("SC", "normal");
+    const italic = css.fontStyle === "italic";
+    const romanStyle = bold ? (italic ? "bolditalic" : "bold") : (italic ? "italic" : "normal");
     doc.setFontSize(size);
     const rgb = css.color.match(/\d+/g).slice(0, 3).map(Number);
     doc.setTextColor(...rgb);
@@ -154,13 +156,17 @@ export async function download(name, file) {
         doc.line(x, y + h / 2 + 0.48 * size, x + w, y + h / 2 + 0.48 * size);
         doc.setLineWidth(0.032 * size);
       }
+      // PDF's standard Times faces cover printable ASCII, including dates and URLs.
+      const roman = /^[!-~]$/.test(ch);
+      if (roman) doc.setFont("times", romanStyle);
+      else doc.setFont("NotoSerifSC", "normal");
       const glyph = doc.getTextWidth(ch);
       if (!glyph) continue;
       const opt = {
-        renderingMode: bold ? "fillThenStroke" : "fill",
+        renderingMode: bold && !roman ? "fillThenStroke" : "fill",
         horizontalScale: Math.min(1, w / glyph),
       };
-      if (css.fontStyle === "italic")
+      if (italic && !roman)
         doc.text(
           ch,
           x,

@@ -299,10 +299,16 @@ h2 button svg,
 .mobile {
   display: none;
 }
+@font-face {
+  font-family: "Resume Song";
+  src: url("/song.ttf") format("truetype");
+  font-display: swap;
+}
 .pages {
   margin: auto;
   color: #171c22;
-  font-family: Arial, "Microsoft YaHei", sans-serif;
+  font-family: "Times New Roman", Times, "Liberation Serif", SimSun, "宋体",
+    "Songti SC", "Resume Song", serif;
   overflow-wrap: anywhere;
 }
 .sheet {

@@ -8,6 +8,12 @@ try {
   await p.goto(process.argv[2] || "http://localhost:5187/");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await p.waitForSelector("article");
+  for (const selector of ["article", ".measure"]) {
+    const family = await p.locator(selector).first().evaluate(
+      (el) => getComputedStyle(el).fontFamily,
+    );
+    assert.match(family, /^"Times New Roman".*SimSun.*Resume Song/);
+  }
   await p.evaluate(
     (files) =>
       Promise.all(
@@ -87,6 +93,12 @@ try {
     await p.evaluate(() => window.options.suggestedName),
     "林知远的求职简历.pdf",
   );
+  const pdfFonts = await p.evaluate(async () => {
+    const data = await (await window.handle.getFile()).text();
+    return data.match(/\/BaseFont\s*\/[^\s/]+/g);
+  });
+  assert.match(pdfFonts.join(" "), /Times-Roman/);
+  assert.match(pdfFonts.join(" "), /NotoSerifSC/);
   let downloads = 0;
   p.on("download", () => downloads++);
   await p.evaluate(() => {
