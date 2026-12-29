@@ -1,10 +1,10 @@
 import { jsPDF } from "jspdf";
 import { supported } from "./text";
 import { prepareWordmark } from "./wordmark";
-let font;
-async function asset() {
+let font, carlito;
+async function asset(path) {
   const cache = await window.caches?.open("jianli-font-v1").catch(() => null);
-  const url = new URL("song.ttf", document.baseURI);
+  const url = new URL(path, document.baseURI);
   const hit = await cache?.match(url).catch(() => null);
   if (hit) return hit;
   const response = await fetch(url);
@@ -29,17 +29,22 @@ function fallback(doc, ch, x, y, w, h, css) {
   ctx.fillText(ch, c.width / 2, c.height / 2, c.width);
   doc.addImage(c.toDataURL(), "PNG", x, y, w, h);
 }
-async function loadFont() {
-  const r = await asset();
-  if (!r.ok) throw Error("字体下载失败");
+async function loadFont(source) {
+  const r = typeof source === "string" ? await asset(source) : source;
+  if (r.ok === false) throw Error("字体下载失败");
   const bytes = new Uint8Array(await r.arrayBuffer());
   let str = "";
   for (let i = 0; i < bytes.length; i += 8192)
     str += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(str);
 }
-export async function download(name, file) {
-  font ??= await loadFont();
+export async function download(name, file, calibri) {
+  const [song, latin] = await Promise.all([
+    font ?? loadFont("song.ttf"),
+    calibri ? loadFont(calibri) : carlito ?? loadFont("carlito.ttf"),
+  ]);
+  font = song;
+  if (!calibri) carlito = latin;
   const doc = new jsPDF({
     unit: "pt",
     format: "a4",
@@ -48,6 +53,9 @@ export async function download(name, file) {
   });
   doc.addFileToVFS("song.ttf", font);
   doc.addFont("song.ttf", "NotoSerifSC", "normal");
+  const western = calibri ? "Calibri" : "Carlito";
+  doc.addFileToVFS("latin.ttf", latin);
+  doc.addFont("latin.ttf", western, "normal");
   await document.fonts.ready;
   const el = document.querySelector(".measure");
   await Promise.all(
@@ -126,7 +134,6 @@ export async function download(name, file) {
     const bold = Number(css.fontWeight) >= 600,
       range = document.createRange();
     const italic = css.fontStyle === "italic";
-    const romanStyle = bold ? (italic ? "bolditalic" : "bold") : (italic ? "italic" : "normal");
     doc.setFontSize(size);
     const rgb = css.color.match(/\d+/g).slice(0, 3).map(Number);
     doc.setTextColor(...rgb);
@@ -156,17 +163,15 @@ export async function download(name, file) {
         doc.line(x, y + h / 2 + 0.48 * size, x + w, y + h / 2 + 0.48 * size);
         doc.setLineWidth(0.032 * size);
       }
-      // PDF's standard Times faces cover printable ASCII, including dates and URLs.
-      const roman = /^[!-~]$/.test(ch);
-      if (roman) doc.setFont("times", romanStyle);
-      else doc.setFont("NotoSerifSC", "normal");
+      const latinChar = /^[!-~\u00c0-\u017f]$/.test(ch);
+      doc.setFont(latinChar ? western : "NotoSerifSC", "normal");
       const glyph = doc.getTextWidth(ch);
       if (!glyph) continue;
       const opt = {
-        renderingMode: bold && !roman ? "fillThenStroke" : "fill",
+        renderingMode: bold ? "fillThenStroke" : "fill",
         horizontalScale: Math.min(1, w / glyph),
       };
-      if (italic && !roman)
+      if (italic)
         doc.text(
           ch,
           x,

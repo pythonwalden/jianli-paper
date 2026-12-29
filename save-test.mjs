@@ -12,7 +12,7 @@ try {
     const family = await p.locator(selector).first().evaluate(
       (el) => getComputedStyle(el).fontFamily,
     );
-    assert.match(family, /^"Times New Roman".*SimSun.*Resume Song/);
+    assert.match(family, /^Calibri.*Resume Latin.*Resume Song/);
   }
   await p.evaluate(
     (files) =>
@@ -97,7 +97,7 @@ try {
     const data = await (await window.handle.getFile()).text();
     return data.match(/\/BaseFont\s*\/[^\s/]+/g);
   });
-  assert.match(pdfFonts.join(" "), /Times-Roman/);
+  assert.match(pdfFonts.join(" "), /Carlito/);
   assert.match(pdfFonts.join(" "), /NotoSerifSC/);
   let downloads = 0;
   p.on("download", () => downloads++);

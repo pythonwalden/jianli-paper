@@ -300,15 +300,31 @@ h2 button svg,
   display: none;
 }
 @font-face {
-  font-family: "Resume Song";
-  src: url("/song.ttf") format("truetype");
+  font-family: "Resume Latin";
+  src: url("/carlito.ttf") format("truetype");
+  unicode-range: U+0020-007E, U+00C0-017F;
   font-display: swap;
+}
+@font-face {
+  font-family: "Resume Song";
+  src: url("/song.woff2") format("woff2");
+  font-display: swap;
+}
+.typefaces {
+  font-size: 12px;
+  color: #536170;
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+.typefaces button {
+  color: var(--accent);
+  padding: 3px 0;
+  text-decoration: underline;
 }
 .pages {
   margin: auto;
   color: #171c22;
-  font-family: "Times New Roman", Times, "Liberation Serif", SimSun, "宋体",
-    "Songti SC", "Resume Song", serif;
+  font-family: Calibri, "Resume Latin", "Resume Song", SimSun, "Songti SC", serif;
   overflow-wrap: anywhere;
 }
 .sheet {

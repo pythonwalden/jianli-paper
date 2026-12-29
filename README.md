@@ -2,7 +2,7 @@
 
 [在线编辑](https://huangzhenyang.cn/resume/) · [源码](https://github.com/pythonwalden/jianli-paper)
 
-分岗位管理多份简历，支持简历检查、一页优化、白底校名横标和带链接的 PDF 导出。中文用宋体，英文和数字用罗马体。无需注册。
+分岗位管理多份简历，支持简历检查、一页优化、白底校名横标和带链接的 PDF 导出。中文使用思源宋体，英文和数字优先使用 Calibri。无需注册。
 
 ![简页编辑器，左侧管理模块，中间预览 A4 简历，右侧调整样式](preview.png)
 
@@ -32,7 +32,7 @@
 
 点击「下载 PDF」按浏览器默认设置保存。用「另存为」可选择文件夹和文件名，手机上为文件夹图标。需要支持 [showSaveFilePicker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showSaveFilePicker) 的浏览器及 HTTPS 或 localhost。不支持时请在浏览器下载设置中开启每次询问位置。
 
-表单点保存后写入当前浏览器的 IndexedDB。首次打开自动读取原 localStorage 草稿并保留旧数据。不会将表单内容或照片发往服务器。清除站点数据、切换设备或使用隐私窗口可能丢失草稿。公用电脑请在使用后清除草稿。中文优先用本机宋体，英文、字母和数字优先用 Times New Roman。首次导出加载站内中文字体并尝试缓存。网络异常时可改用系统打印另存为 PDF。特殊字符按系统字体绘制，可能无法复制或缺字，请检查成品。
+表单点保存后写入当前浏览器的 IndexedDB。首次打开自动读取原 localStorage 草稿并保留旧数据。不会将表单内容或照片发往服务器。清除站点数据、切换设备或使用隐私窗口可能丢失草稿。公用电脑请在使用后清除草稿。网页优先使用本机 Calibri。在支持本地字体访问的桌面浏览器中，点击「字体大小」下的「允许 PDF 使用本机 Calibri」并授权，即可在导出时嵌入本机字体。字体文件仅在本机处理。首次导出加载站内中文字体并尝试缓存。网络异常时可改用系统打印另存为 PDF。特殊字符按系统字体绘制，可能无法复制或缺字，请检查成品。
 
 ## 本地运行
 
@@ -49,4 +49,4 @@ npm run dev -- --port 5187
 
 - 应用代码采用 [MIT](LICENSE)。示例为虚构求职资料，照片由 AI 生成。
 - 院校和校徽素材整理自 [中国高校全景](https://github.com/Magicdover/China-Universities-2026)，保留[原许可](public/badges/LICENSE.txt)。校徽和校名横标权利归各高校，供教育经历识别使用。中国矿业大学（北京）和华北电力大学（保定）分别复用对应学校图标。学校标签可自行修订，参考[教育部名单](https://www.moe.gov.cn/srcsite/A22/s7065/200512/t20051223_82762.html)。
-- PDF 中文嵌入 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 宋体常规字重子集，遵循 [SIL OFL](public/OFL.txt)。英文和数字使用 PDF 标准 Times Roman。
+- PDF 中文嵌入 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 宋体常规字重子集，遵循 [SIL OFL](public/OFL.txt)。无本地字体权限或缺少 Calibri 时，PDF 使用与 Calibri 字宽兼容的 [Carlito](https://github.com/googlefonts/carlito)，遵循 [SIL OFL](public/OFL-Carlito.txt)。网页未安装 Calibri 时也使用 Carlito。

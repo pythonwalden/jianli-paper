@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { localCalibri } from "./latin";
 import {
   FileText,
   UserRound,
@@ -66,6 +67,15 @@ import { FolderOpen as Files, FileCheck2, Settings2 } from "lucide-react";
 import * as library from "./library";
 import { missing } from "./text";
 function App({ record }) {
+  const [calibri, setCalibri] = useState(null);
+  useEffect(() => {
+    localCalibri().then(setCalibri);
+  }, []);
+  async function enableCalibri() {
+    const face = await localCalibri(true);
+    setCalibri(face);
+    if (!face) alert("无法读取本机 Calibri。请检查字体安装和浏览器的本地字体权限。PDF 将使用字宽兼容的 Carlito。");
+  }
   const [data, set] = useState(record?.data || demo),
     [usage, setUsage] = useState(0),
     [message, notify] = useState(""),
@@ -313,7 +323,7 @@ function App({ record }) {
         )
           return;
       }
-      await (await import("./pdf")).download(filename, file);
+      await (await import("./pdf")).download(filename, file, calibri);
     } catch (e) {
       if (e.name === "AbortError") return;
       console.error(e);
@@ -699,6 +709,15 @@ function App({ record }) {
           </label>
           <hr />
           <h4>字体大小</h4>
+          <div className="typefaces">
+            中文 · 思源宋体　西文 · Calibri
+            {calibri ? <div>PDF 已启用本机 Calibri</div> : <>
+              <div>PDF 默认使用兼容字体 Carlito</div>
+              {window.queryLocalFonts && (
+                <button onClick={enableCalibri}>允许 PDF 使用本机 Calibri</button>
+              )}
+            </>}
+          </div>
           {slider("姓名", "nameSize", 21, 40, 1, " px")}
           {slider("模块标题", "heading", 14, 24, 1, " px")}
           {slider("正文", "size", 11, 18, 0.5, " px")}
