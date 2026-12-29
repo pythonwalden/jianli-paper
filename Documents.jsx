@@ -1,0 +1,330 @@
+import React, { useEffect, useState } from "react";
+import {
+  X,
+  Plus,
+  Upload,
+  Download,
+  Trash2,
+  History,
+  Copy,
+  Pencil,
+  ArchiveRestore,
+} from "lucide-react";
+import * as lib from "./library";
+export function Modal({ title, close, children, wide = false }) {
+  useEffect(() => {
+    const key = (e) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [close]);
+  return (
+    <div className="shade">
+      <div
+        className={"dialog " + (wide ? "wide" : "")}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <header>
+          {title}
+          <button autoFocus aria-label="关闭" onClick={close}>
+            <X />
+          </button>
+        </header>
+        {children}
+      </div>
+    </div>
+  );
+}
+export function Naming({ data, close, commit }) {
+  const [cfg, set] = useState({
+    title: data.title,
+    pattern: data.pattern || "{简历名}",
+    role: data.role || "",
+    company: data.company || "",
+    degree: data.degree || "",
+  });
+  const fields = {
+    title: "简历名称",
+    role: "应聘岗位",
+    company: "目标公司",
+    degree: "学历",
+    pattern: "下载文件名规则",
+  };
+  return (
+    <Modal title="命名与下载" close={close}>
+      <div className="fields">
+        {Object.entries(fields).map(([k, v]) => (
+          <label key={k}>
+            {v}
+            <input
+              value={cfg[k]}
+              onChange={(e) => set({ ...cfg, [k]: e.target.value })}
+            />
+          </label>
+        ))}
+        <div className="chips">
+          {["简历名", "姓名", "岗位", "公司", "学校", "学历"].map((k) => (
+            <button
+              key={k}
+              onClick={() =>
+                set({
+                  ...cfg,
+                  pattern:
+                    (cfg.pattern ? cfg.pattern + "-" : "") + "{" + k + "}",
+                })
+              }
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() =>
+            set({ ...cfg, pattern: "{姓名}-{岗位}-{公司}-{学校}-{学历}" })
+          }
+        >
+          使用求职命名规则
+        </button>
+        <p className="file-preview">{lib.filename({ ...data, ...cfg })}</p>
+        <small>留空的字段会跳过。公司、岗位和学历仅用于文件命名。</small>
+      </div>
+      <footer>
+        <i />
+        <button
+          className="primary"
+          onClick={() => {
+            commit(cfg);
+            close();
+          }}
+        >
+          保存
+        </button>
+      </footer>
+    </Modal>
+  );
+}
+export function Library({ data, close, manage, commit, naming }) {
+  const [docs, set] = useState([]),
+    [tab, choose] = useState("简历"),
+    [error, fail] = useState("");
+  useEffect(() => {
+    lib
+      .list()
+      .then(set)
+      .catch(() => fail("读取本地简历失败，可先导出当前简历。"));
+  }, []);
+  const current = lib.current();
+  const refresh = async (fn) => {
+    try {
+      const doc = await fn();
+      if (doc?.id !== current.id) return doc;
+      set(await lib.list());
+    } catch {
+      fail("此简历已在其他窗口更新，请重新打开简历库。");
+    }
+  };
+  const selected = docs.find((x) => x.id === current?.id);
+  const home = tab === "简历",
+    trash = tab === "回收站";
+  const items = docs.filter((d) => d.deleted === trash);
+  return (
+    <Modal title="我的简历" close={close} wide>
+      <div className="lib-actions">
+        <button
+          className="primary"
+          onClick={() => manage(() => lib.create(lib.blank()))}
+        >
+          <Plus />
+          新建简历
+        </button>
+        <label className="outline">
+          <Upload />
+          导入 JSON
+          <input
+            hidden
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => {
+              const f = e.target.files[0];
+              if (f) manage(() => lib.importFile(f));
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <button
+          className="outline"
+          disabled={!docs.length}
+          onClick={() => lib.backup(docs, "简页全部备份")}
+        >
+          <Download />
+          备份全部
+        </button>
+      </div>
+      <div className="lib-tabs">
+        {["简历", "历史版本", "回收站"].map((t) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => choose(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="lib-scroll">
+        {error && <p className="danger">{error}</p>}
+        {home || trash ? (
+          <div className="cards">
+            {items.map((d) => (
+              <div
+                className={"doc-card " + (d.id === current?.id ? "active" : "")}
+                key={d.id}
+              >
+                <button
+                  className="doc-open"
+                  disabled={trash}
+                  onClick={() => manage(() => lib.openDoc(d.id))}
+                >
+                  <div
+                    className="mini"
+                    style={{ "--mini": d.data.style.color }}
+                  >
+                    {d.data.person.name || "姓名"}
+                    {d.data.sections
+                      .filter((s) => !s.hidden)
+                      .slice(0, 3)
+                      .map((s, i) => (
+                        <div key={i}>{s.title}</div>
+                      ))}
+                  </div>
+                  <div>
+                    <b>{d.data.title || "未命名"}</b>
+                    <small>
+                      {d.id === current?.id ? "当前 · " : ""}
+                      {new Date(d.time).toLocaleString("zh-CN")}
+                    </small>
+                  </div>
+                </button>
+                <div className="card-actions">
+                  {trash ? (
+                    <>
+                      <button
+                        onClick={() =>
+                          manage(() => refresh(() => lib.recycle(d, "restore")))
+                        }
+                      >
+                        <ArchiveRestore />
+                        还原
+                      </button>
+                      <button
+                        className="danger"
+                        onClick={() =>
+                          confirm("永久删除该简历及历史版本？无法撤销。") &&
+                          manage(() => refresh(() => lib.recycle(d, "purge")))
+                        }
+                      >
+                        永久删除
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        title="重命名"
+                        onClick={() =>
+                          manage(async () => {
+                            const title = prompt(
+                              "简历名称",
+                              d.data.title,
+                            )?.trim();
+                            if (!title) return;
+                            return lib.rename(d, title);
+                          })
+                        }
+                      >
+                        <Pencil />
+                      </button>
+                      <button
+                        title="复制简历"
+                        onClick={() =>
+                          manage(() =>
+                            lib.create({
+                              ...d.data,
+                              title: d.data.title + " · 副本",
+                            }),
+                          )
+                        }
+                      >
+                        <Copy />
+                      </button>
+                      <button
+                        title="导出 JSON"
+                        onClick={() =>
+                          lib.backup([{ data: d.data }], d.data.title)
+                        }
+                      >
+                        <Download />
+                      </button>
+                      <button
+                        title="移至回收站"
+                        onClick={() =>
+                          manage(() => refresh(() => lib.recycle(d, "trash")))
+                        }
+                      >
+                        <Trash2 />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+            {!items.length && <p>{trash ? "回收站为空" : "暂无简历"}</p>}
+          </div>
+        ) : (
+          <>
+            <p>{data.title} · 最近 20 个版本</p>
+            {selected?.history.map((h, i) => (
+              <div className="version" key={i}>
+                <History />
+                <div>
+                  {h.data.title}
+                  <small>
+                    {new Date(h.time).toLocaleString("zh-CN")} ·{" "}
+                    {h.data.sections.length} 个模块
+                  </small>
+                </div>
+                <i />
+                <button
+                  onClick={() => {
+                    commit(h.data);
+                    close();
+                  }}
+                >
+                  恢复此版
+                </button>
+                <button
+                  onClick={() =>
+                    manage(() =>
+                      lib.create({
+                        ...h.data,
+                        title: h.data.title + " · 历史副本",
+                      }),
+                    )
+                  }
+                >
+                  存为副本
+                </button>
+              </div>
+            ))}
+            {!selected?.history.length && (
+              <p>保存修改后会自动保留之前的版本。</p>
+            )}
+          </>
+        )}
+      </div>
+      <footer>
+        <small>只保存在本机。全部备份含历史和回收站，导入会新建副本。</small>
+        <i />
+        <button onClick={naming}>命名设置</button>
+      </footer>
+    </Modal>
+  );
+}

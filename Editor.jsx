@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { X, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { FormatField } from "./text";
 import { section, row } from "./sample";
 import schools from "./schools.json" with { type: "json" };
 import { badge, Wordmark } from "./Paper";
@@ -31,11 +32,24 @@ async function resize(file) {
   );
   return c.toDataURL("image/jpeg", 0.88);
 }
-export default function Editor({ initial, index, close, save }) {
+export default function Editor({ initial, index, close: exit, save }) {
   const [s, set] = useState(initial),
     [ask, confirm] = useState(false);
   const [search, find] = useState(null);
-  const change = (patch) => set({ ...s, ...patch });
+  const dirty = s !== initial && JSON.stringify(s) !== JSON.stringify(initial);
+  function close() {
+    if (!dirty || window.confirm("尚有未保存的修改，确定放弃吗？")) exit();
+  }
+  React.useEffect(() => {
+    if (!dirty) return;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const change = (patch) => set((prev) => ({ ...prev, ...patch }));
   const update = (i, patch) =>
     change({
       items: s.items.map((r, j) => (j === i ? { ...r, ...patch } : r)),
@@ -110,7 +124,12 @@ export default function Editor({ initial, index, close, save }) {
     );
   }
   return (
-    <div className="shade" onKeyDown={(e) => e.key === "Escape" && close()}>
+    <div
+      className="shade"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.nativeEvent.isComposing) close();
+      }}
+    >
       <div className="dialog" role="dialog" aria-modal="true">
         <header>
           {!s
@@ -118,7 +137,7 @@ export default function Editor({ initial, index, close, save }) {
             : index === -1
               ? "编辑基本信息"
               : "编辑" + (initial?.title || "模块")}
-          <button aria-label="关闭" onClick={close}>
+          <button autoFocus aria-label="关闭" onClick={close}>
             <X />
           </button>
         </header>
@@ -168,7 +187,57 @@ export default function Editor({ initial, index, close, save }) {
                   {field("姓名", "name")}
                   {field("联系方式与求职意向（每行一组）", "info", 5)}
                   {school(null)}
-                  <Wordmark person={s} />
+                  <div className="badge-setup">
+                    <div className="chips">
+                      {[
+                        ["auto", "校名横标"],
+                        ["crest", "仅校徽"],
+                        ["hide", "隐藏"],
+                      ].map(([mode, label]) => (
+                        <button
+                          key={mode}
+                          aria-pressed={(s.mode || "auto") === mode}
+                          onClick={() => change({ mode })}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {s.mode !== "hide" && (
+                      <>
+                        <Wordmark person={s} />
+                        <div className="badge-controls">
+                          <label>
+                            位置
+                            <select
+                              aria-label="校徽位置"
+                              value={s.position || "right"}
+                              onChange={(e) =>
+                                change({ position: e.target.value })
+                              }
+                            >
+                              <option value="right">右侧</option>
+                              <option value="left">左侧</option>
+                            </select>
+                          </label>
+                          <label>
+                            大小 {s.scale || 100}%
+                            <input
+                              aria-label="校徽大小"
+                              type="range"
+                              min="60"
+                              max="125"
+                              step="5"
+                              value={s.scale || 100}
+                              onChange={(e) =>
+                                change({ scale: +e.target.value })
+                              }
+                            />
+                          </label>
+                        </div>
+                      </>
+                    )}
+                  </div>
                   <div className="word-actions">
                     <label className="outline">
                       上传校名横标
@@ -194,7 +263,11 @@ export default function Editor({ initial, index, close, save }) {
                               .getContext("2d")
                               .drawImage(im, 0, 0, canvas.width, canvas.height);
                             const wordmark = canvas.toDataURL("image/png");
-                            set((prev) => ({ ...prev, wordmark }));
+                            set((prev) => ({
+                              ...prev,
+                              wordmark,
+                              mode: "auto",
+                            }));
                           } catch {
                             alert("请选择横向的 PNG、JPG 或 WebP 图片");
                           }
@@ -295,12 +368,11 @@ export default function Editor({ initial, index, close, save }) {
                             </div>
                           </>
                         )}
-                        {field(
-                          "详细内容（行首用「- 」列点，用 **文字** 加粗）",
-                          "body",
-                          s.type === "edu" ? 2 : 6,
-                          i,
-                        )}
+                        <FormatField
+                          value={r.body}
+                          rows={s.type === "edu" ? 2 : 5}
+                          onChange={(body) => update(i, { body })}
+                        />
                       </div>
                     );
                   })}

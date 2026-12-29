@@ -448,7 +448,7 @@ article {
   position: relative;
   padding-left: 19px;
 }
-.bullet > span {
+.bullet > span:first-child {
   position: absolute;
   left: 4px;
 }
@@ -727,7 +727,7 @@ textarea:focus {
   nav > .sep,
   .paperinfo svg,
   .bar .sep,
-  .bar button[title="閫傚簲瀹藉害"] {
+  .bar button[title="适应宽度"] {
     display: none;
   }
   .bar {

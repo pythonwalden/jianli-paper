@@ -1,0 +1,508 @@
+nav .brand {
+  padding: 0;
+  gap: 6px;
+}
+nav .brand svg:last-child {
+  width: 14px;
+}
+.lib-link {
+  border: 1px solid var(--border);
+  margin-bottom: 22px;
+  color: var(--accent);
+  padding: 11px 12px;
+  font-weight: 600;
+}
+.lib-link svg:last-child {
+  width: 15px;
+}
+.notice {
+  position: fixed;
+  top: 73px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff4e3;
+  color: #843710;
+  box-shadow: 0 3px 20px #15293122;
+  padding: 8px 14px;
+  border: 1px solid #ffdfba;
+  z-index: 25;
+  width: max-content;
+  max-width: 95vw;
+  border-radius: 10px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.notice button {
+  color: inherit;
+  font-weight: bold;
+}
+.wide {
+  width: min(800px, 95vw);
+}
+.lib-actions,
+.lib-tabs,
+.card-actions,
+.version,
+.chips,
+.format {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lib-actions,
+.lib-tabs {
+  padding: 16px 22px 0;
+}
+.lib-tabs {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+.lib-tabs [aria-pressed="true"],
+.chips button {
+  background: var(--band, #eef7f5);
+  color: var(--accent);
+  font-weight: 600;
+}
+.lib-scroll {
+  overflow: auto;
+  padding: 18px 22px;
+  background: #f5f7f9;
+  min-height: 200px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 14px;
+}
+.doc-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: white;
+  padding: 12px;
+}
+.doc-card.active {
+  border-color: var(--accent);
+}
+.doc-open {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.doc-open:disabled {
+  opacity: 1;
+}
+.doc-open b {
+  font-size: 16px;
+}
+.doc-open small,
+.version small {
+  display: block;
+  margin-top: 6px;
+  color: #637284;
+}
+.mini {
+  width: 82px;
+  height: 105px;
+  flex: none;
+  box-shadow: 0 1px 6px #142b431c;
+  padding: 8px;
+  background: #fff;
+  overflow: hidden;
+  color: #263343;
+  font-size: 9px;
+  font-weight: 600;
+}
+.mini div {
+  color: var(--mini);
+  font-size: 7px;
+  border-left: 2px solid;
+  background: color-mix(in srgb, var(--mini) 9%, white);
+  padding-left: 3px;
+  line-height: 12px;
+  white-space: nowrap;
+  margin: 7px 0 10px;
+  box-shadow:
+    0 4px white,
+    0 6px #ebeff3;
+}
+.card-actions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 6px;
+}
+.card-actions svg,
+.format svg {
+  width: 16px;
+  height: 16px;
+}
+.version {
+  padding: 14px;
+  background: white;
+  margin-bottom: 8px;
+  border-radius: 8px;
+}
+.version div {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.version button,
+.file-preview {
+  color: var(--accent);
+}
+.file-preview {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.rich-field {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.format {
+  margin-top: 8px;
+  padding: 3px;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px 7px 0 0;
+  background: #f6f8fa;
+}
+.fields .format input[type="color"] {
+  width: 28px;
+  height: 26px;
+  cursor: pointer;
+  margin: 0;
+  padding: 1px;
+}
+.fields .rich-field textarea {
+  border-radius: 0;
+  margin: 0;
+}
+.rich-view {
+  border: 1px solid var(--border);
+  border-top: 0;
+  padding: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  max-height: 130px;
+  overflow: auto;
+  border-radius: 0 0 7px 7px;
+}
+.pages a,
+.rich-view a {
+  display: inline;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .lib-actions,
+  .lib-tabs,
+  .lib-scroll {
+    padding: 12px;
+  }
+  .lib-actions {
+    gap: 5px;
+  }
+  .lib-actions > * {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .lib-actions svg {
+    width: 14px;
+  }
+  .notice {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .wide footer small {
+    max-width: 65%;
+  }
+  nav .brand {
+    gap: 2px;
+  }
+}
+@media (max-width: 420px) {
+  nav .brand svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  nav .history button {
+    padding: 2px;
+  }
+  nav .brand span {
+    font-size: 13px;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body,
+  main,
+  .center,
+  .canvas,
+  .pages,
+  .sheet {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    width: 100% !important;
+    print-color-adjust: exact;
+  }
+  nav,
+  aside,
+  .bar,
+  .measure,
+  .edit,
+  .notice,
+  .shade,
+  .veil {
+    display: none !important;
+  }
+  .sheet {
+    position: relative !important;
+    box-shadow: none !important;
+    height: 296.9mm !important;
+    break-after: page;
+    overflow: hidden !important;
+  }
+  .sheet:last-child {
+    break-after: auto;
+  }
+  article {
+    transform: scale(0.999) !important;
+  }
+}
+.school .wordmark {
+  width: calc(190px * var(--factor, 1));
+  max-height: calc(66px * var(--factor, 1));
+}
+.school .crest {
+  width: calc(48px * var(--factor, 1));
+  height: calc(48px * var(--factor, 1));
+}
+.badge-setup {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  background: #f6f8fa;
+  border-radius: 8px;
+}
+.badge-setup .school {
+  order: 0 !important;
+}
+.badge-setup .chips button[aria-pressed="false"] {
+  background: white;
+  color: #485666;
+  font-weight: 400;
+}
+.badge-controls {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 14px;
+}
+.badge-controls select {
+  width: 100%;
+  padding: 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  margin-top: 7px;
+}
+.fields .badge-controls label {
+  margin-bottom: 0;
+}
+.fields .badge-controls input {
+  accent-color: var(--accent);
+}
+.usage {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  margin-left: 10px;
+  align-items: center;
+}
+.usage span {
+  display: block;
+  width: 52px;
+  height: 5px;
+  border-radius: 6px;
+  background: #dfe4e9;
+  overflow: hidden;
+}
+.usage em {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.bar .fit,
+.bar .audit-btn {
+  font-size: 13px;
+  color: var(--accent);
+  gap: 5px;
+}
+.audit button {
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--border);
+}
+.audit span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.audit button svg:first-child {
+  color: #b97119;
+}
+.audit small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+}
+@media (min-width: 961px) and (max-width: 1130px) {
+  .usage span,
+  .bar .sep {
+    display: none;
+  }
+  .bar button {
+    padding: 5px;
+  }
+}
+@media (max-width: 720px) {
+  .bar button[title="适应宽度"],
+  .usage span,
+  .bar .sep,
+  .bar .paperinfo,
+  .bar .fit svg,
+  .bar .audit-btn svg {
+    display: none;
+  }
+  .bar button,
+  .bar .fit,
+  .bar .audit-btn {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .usage {
+    font-size: 11px;
+    margin: 0 2px;
+  }
+  .bar button.mobile svg {
+    width: 14px;
+  }
+}
+@media (max-width: 410px) {
+  .bar .mobile svg {
+    display: none;
+  }
+  .bar button,
+  .bar .fit,
+  .bar .audit-btn {
+    padding: 5px 4px;
+  }
+}
+@media (max-width: 360px) {
+  .usage {
+    display: none;
+  }
+  .bar button,
+  .bar .fit,
+  .bar .audit-btn {
+    padding: 5px 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .outline,
+  .module,
+  .doc-card {
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .shade,
+  .veil {
+    animation: fade-in 0.14s ease-out;
+  }
+  .dialog,
+  .theme-browser,
+  .item,
+  .options,
+  .notice {
+    animation: rise 0.2s cubic-bezier(0.2, 0.76, 0.27, 1);
+  }
+  .notice {
+    animation-name: fade-in;
+  }
+  .usage em {
+    transition: width 0.18s ease-out;
+  }
+  .edit {
+    animation: fade-in 0.12s ease-out;
+  }
+  .visible.right {
+    animation: slideIn 0.2s ease-out;
+  }
+  .visible.left {
+    animation: slideIn 0.2s ease-out;
+    --offset: -24px;
+  }
+  .swatches button:hover {
+    transform: scale(1.08);
+  }
+  .card-actions button:hover {
+    transform: translateY(-1px);
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes slideIn {
+    from {
+      transform: translateX(var(--offset, 24px));
+      opacity: 0.4;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(8px);
+      opacity: 0.2;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+}
+.school.reverse-mark {
+  background: #22364c;
+  padding: 6px 9px;
+  border-radius: 4px;
+  width: fit-content;
+  align-self: flex-start;
+  print-color-adjust: exact;
+}

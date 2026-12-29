@@ -20,11 +20,11 @@ try {
     Object.values(marks).map((m) => m.file),
   );
   await click("基本信息");
-  await p.locator(".picker input").fill("清华大学");
+  await p.locator(".picker input").fill("北京大学");
   await click("保存");
   assert.equal(
     await p.locator("article .school img").first().getAttribute("src"),
-    "badges/tsinghua.png",
+    "badges/pku.png",
   );
   await click("基本信息");
   await p

@@ -1,7 +1,35 @@
 import { jsPDF } from "jspdf";
+import { supported } from "./text";
 let font;
+async function asset() {
+  const cache = await window.caches?.open("jianli-font-v1").catch(() => null);
+  const url = new URL("sc.ttf", document.baseURI);
+  const hit = await cache?.match(url).catch(() => null);
+  if (hit) return hit;
+  const response = await fetch(url);
+  if (response.ok) cache?.put(url, response.clone()).catch(() => {});
+  return response;
+}
+function fallback(doc, ch, x, y, w, h, css) {
+  const c = document.createElement("canvas");
+  const size = parseFloat(css.fontSize),
+    scale = 5;
+  c.width = Math.max(1, Math.ceil(w * scale));
+  c.height = Math.max(1, Math.ceil(h * scale));
+  const ctx = c.getContext("2d");
+  ctx.font =
+    css.fontWeight +
+    " " +
+    size * 0.75 * scale +
+    'px "Microsoft YaHei","SimSun-ExtB","Segoe UI Emoji",sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = css.color;
+  ctx.fillText(ch, c.width / 2, c.height / 2, c.width);
+  doc.addImage(c.toDataURL(), "PNG", x, y, w, h);
+}
 async function loadFont() {
-  const r = await fetch("sc.ttf");
+  const r = await asset();
   if (!r.ok) throw Error("字体下载失败");
   const bytes = new Uint8Array(await r.arrayBuffer());
   let str = "";
@@ -42,6 +70,16 @@ export async function download(name, file) {
   function paint(node) {
     if (node.nodeType === 1) {
       let [x, y, w, h] = position(node.getBoundingClientRect());
+      if (node.classList.contains("reverse-mark")) {
+        doc.setFillColor(34, 54, 76);
+        doc.roundedRect(x, y, w, h, 2, 2, "F");
+      }
+      if (node.tagName === "A") {
+        for (const r of node.getClientRects()) {
+          const [ax, ay, aw, ah] = position(r);
+          if (aw && ah) doc.link(ax, ay, aw, ah, { url: node.href });
+        }
+      }
       if (node.tagName === "IMG") {
         const c = document.createElement("canvas");
         c.width = node.naturalWidth;
@@ -86,19 +124,44 @@ export async function download(name, file) {
     doc.setDrawColor(...rgb);
     doc.setLineWidth(0.032 * size);
     let off = 0;
-    for (const ch of node.data) {
+    const chars =
+      /[\u200d\ufe0f\ud800-\udfff]/.test(node.data) && Intl.Segmenter
+        ? Array.from(new Intl.Segmenter().segment(node.data), (s) => s.segment)
+        : node.data;
+    for (const ch of chars) {
       range.setStart(node, off);
       off += ch.length;
       range.setEnd(node, off);
       if (!ch.trim()) continue;
       const [x, y, w, h] = position(range.getBoundingClientRect());
+      if (!w || !h) continue;
+      if (!supported(ch) || ch.length > 1) {
+        fallback(doc, ch, x, y, w, h, css);
+        continue;
+      }
+      if (
+        css.textDecorationLine.includes("underline") ||
+        node.parentElement.closest("a")
+      ) {
+        doc.setLineWidth(0.045 * size);
+        doc.line(x, y + h / 2 + 0.48 * size, x + w, y + h / 2 + 0.48 * size);
+        doc.setLineWidth(0.032 * size);
+      }
       const glyph = doc.getTextWidth(ch);
       if (!glyph) continue;
       const opt = {
         renderingMode: bold ? "fillThenStroke" : "fill",
         horizontalScale: Math.min(1, w / glyph),
       };
-      doc.text(ch, x, y + h / 2 + 0.36 * size, opt);
+      if (css.fontStyle === "italic")
+        doc.text(
+          ch,
+          x,
+          y + h / 2 + 0.36 * size,
+          opt,
+          new doc.Matrix(1, 0, 0.18, 1, 0, 0),
+        );
+      else doc.text(ch, x, y + h / 2 + 0.36 * size, opt);
     }
   }
   paint(el);

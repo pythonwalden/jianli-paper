@@ -62,6 +62,10 @@ try {
   const dl = p.waitForEvent("download", { timeout: 60000 });
   await click("下载 PDF");
   await (await dl).saveAs("tmp/brand.pdf");
+  await p
+    .locator(".saved")
+    .filter({ hasText: "已保存至本地" })
+    .waitFor({ state: "attached" });
   await p.reload();
   await p.getByLabel("选择美团配色").waitFor();
   await p.setViewportSize({ width: 390, height: 844 });

@@ -10,10 +10,24 @@ export function Wordmark({ person }) {
   const name = person.school;
   const school = schools[name];
   const path = wordmarks[name]?.file;
-  const original = person.wordmark || (path && "wordmarks/" + path);
+  if (person.mode === "hide") return null;
+  const original =
+    person.mode !== "crest" &&
+    (person.wordmark || (path && "wordmarks/" + path));
   if (!original && !school) return null;
   return (
-    <div className="school">
+    <div
+      className={
+        "school" +
+        (original && !person.wordmark && wordmarks[name]?.dark
+          ? " reverse-mark"
+          : "")
+      }
+      style={{
+        order: person.position === "left" ? -1 : 0,
+        "--factor": (person.scale || 100) / 100,
+      }}
+    >
       <img
         className={original ? "wordmark" : "crest"}
         src={original || badge(name)}
@@ -22,11 +36,7 @@ export function Wordmark({ person }) {
     </div>
   );
 }
-function Rich({ text }) {
-  return text
-    .split(/(\*\*[^*]+\*\*)/g)
-    .map((s, i) => (i % 2 ? <b key={i}>{s.slice(2, -2)}</b> : s));
-}
+import { Rich } from "./text";
 function Content({ data, edit }) {
   let { person: p, sections } = data;
   function block(index, content) {
@@ -50,7 +60,9 @@ function Content({ data, edit }) {
           {p.photo && <img className="photo" src={p.photo} />}
           <div className="identity">
             <strong>{p.name}</strong>
-            <div>{p.info}</div>
+            <div>
+              <Rich text={p.info} />
+            </div>
           </div>
           <Wordmark person={p} />
         </div>,
@@ -68,7 +80,9 @@ function Content({ data, edit }) {
                     <div className={"unit entry " + (r.body ? "keep" : "")}>
                       <div className="pair">
                         <div>
-                          <b>{r.title}</b>
+                          <b>
+                            <Rich text={r.title} />
+                          </b>
                           {s.type === "edu" &&
                             (r.tags ?? schools[r.title]?.tags)?.map((t) => (
                               <span key={t} className="tag">
@@ -79,7 +93,9 @@ function Content({ data, edit }) {
                         <div>{r.date}</div>
                       </div>
                       <div className="pair">
-                        <div>{r.sub}</div>
+                        <div>
+                          <Rich text={r.sub} />
+                        </div>
                         <div>{r.city}</div>
                       </div>
                     </div>
@@ -104,6 +120,13 @@ function Content({ data, edit }) {
     </>
   );
 }
+const Body = React.memo(
+  Content,
+  (a, b) =>
+    a.data.person === b.data.person &&
+    a.data.sections === b.data.sections &&
+    a.edit === b.edit,
+);
 function paginate(el, max) {
   const top = el.getBoundingClientRect().top,
     starts = [0];
@@ -146,7 +169,7 @@ function paginate(el, max) {
   });
   return starts;
 }
-export default function Paper({ data, edit, zoom, onCount }) {
+export default function Paper({ data, edit, zoom, onCount, onUsage }) {
   const ref = useRef(),
     [starts, set] = useState([0]);
   const { color, size, line, gap, pad } = data.style;
@@ -154,14 +177,28 @@ export default function Paper({ data, edit, zoom, onCount }) {
     const el = ref.current;
     function layout() {
       let a = paginate(el, H - 2 * pad);
-      set(a);
+      set((old) =>
+        old.length === a.length && old.every((x, i) => x === a[i]) ? old : a,
+      );
+      onUsage(
+        Math.ceil((el.getBoundingClientRect().height / (H - 2 * pad)) * 100),
+      );
       onCount(a.length);
     }
     layout();
     const observer = new ResizeObserver(layout);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [data]);
+  }, [
+    data.person,
+    data.sections,
+    pad,
+    gap,
+    size,
+    line,
+    data.style.nameSize,
+    data.style.heading,
+  ]);
   return (
     <div
       className="pages"
@@ -177,7 +214,7 @@ export default function Paper({ data, edit, zoom, onCount }) {
       }}
     >
       <div ref={ref} className="measure">
-        <Content data={data} />
+        <Body data={data} />
       </div>
       {starts.map((y, i) => (
         <div key={i} className="sheet" style={{ height: H * zoom }}>
@@ -190,7 +227,7 @@ export default function Paper({ data, edit, zoom, onCount }) {
                 className="content"
                 style={{ transform: "translateY(-" + y + "px)" }}
               >
-                <Content data={data} edit={edit} />
+                <Body data={data} edit={edit} />
               </div>
             </div>
           </article>

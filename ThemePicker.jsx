@@ -9,6 +9,9 @@ import {
 } from "lucide-react";
 import { universities, brands, byName, palette } from "./themes";
 const clean = (s) => s.toLowerCase().replace(/[（）()\s·.-]/g, "");
+const tones = new Map(
+  [...universities, ...brands].map((item) => [item, palette(item)]),
+);
 const groups = ["全部", ...new Set(brands.map((x) => x.group))];
 function Chip({ item }) {
   return (
@@ -131,7 +134,7 @@ export default function ThemePicker({ active, select, school }) {
           </small>
           <div key={q + group + tab} className="theme-list">
             {items.map((item) => {
-              const p = palette(item);
+              const p = tones.get(item);
               return (
                 <button
                   key={item.name}

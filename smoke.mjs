@@ -41,6 +41,10 @@ try {
   await p.locator("article section").nth(1).locator("button").click();
   await p.locator(".picker input").first().fill("北京大学");
   await click("保存");
+  await p
+    .locator(".saved")
+    .filter({ hasText: "已保存至本地" })
+    .waitFor({ state: "attached" });
   await p.reload();
   await p.waitForSelector("article");
   assert.match(await p.locator("article").first().innerText(), /北京大学/);

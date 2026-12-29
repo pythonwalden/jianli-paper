@@ -98,5 +98,309 @@
   "郑州大学": {
     "file": "zzu.png",
     "source": "https://www.zzu.edu.cn/template_files/1/img/mobile-nav-logo.png"
+  },
+  "安徽大学": {
+    "file": "ahu.png",
+    "source": "https://www.ahu.edu.cn/_upload/tpl/07/cc/1996/template1996/images/logonew.png",
+    "dark": true
+  },
+  "北京外国语大学": {
+    "file": "bfsu.png",
+    "source": "https://www.bfsu.edu.cn/images/logo02.png",
+    "dark": false
+  },
+  "北京工业大学": {
+    "file": "bjut.png",
+    "source": "https://www.bjut.edu.cn/images/logo-1.png",
+    "dark": true
+  },
+  "北京语言大学": {
+    "file": "blcu.png",
+    "source": "https://www.blcu.edu.cn/images/logoft.png",
+    "dark": true
+  },
+  "北京中医药大学": {
+    "file": "bucm.png",
+    "source": "https://www.bucm.edu.cn/static2024/images/logo.png",
+    "dark": true
+  },
+  "中国农业大学": {
+    "file": "cau.png",
+    "source": "https://www.cau.edu.cn/static2022/images/logo2.png",
+    "dark": true
+  },
+  "中央音乐学院": {
+    "file": "ccom.png",
+    "source": "https://www.ccom.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "中国传媒大学": {
+    "file": "cuc.png",
+    "source": "https://www.cuc.edu.cn/_upload/tpl/02/d4/724/template724/images/logo.svg",
+    "dark": true
+  },
+  "中国地质大学（北京）": {
+    "file": "cugb.png",
+    "source": "https://www.cugb.edu.cn/r/cms/www/blue/images/LOGO.png",
+    "dark": true
+  },
+  "中国地质大学（武汉）": {
+    "file": "cug.png",
+    "source": "https://www.cug.edu.cn/img/zilogo.png",
+    "dark": true
+  },
+  "中国矿业大学": {
+    "file": "cumt.png",
+    "source": "https://www.cumt.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "大连理工大学": {
+    "file": "dlut.png",
+    "source": "https://www.dlut.edu.cn/images/logo.svg",
+    "dark": true
+  },
+  "华东理工大学": {
+    "file": "ecust.png",
+    "source": "https://www.ecust.edu.cn/_upload/tpl/00/2c/44/template44/images/foot_logo.png",
+    "dark": true
+  },
+  "福州大学": {
+    "file": "fzu.png",
+    "source": "https://www.fzu.edu.cn/images/footer_logo.png",
+    "dark": true
+  },
+  "河北工业大学": {
+    "file": "hebut.png",
+    "source": "https://www.hebut.edu.cn/new/images/m_logo.svg",
+    "dark": true
+  },
+  "河南大学": {
+    "file": "henu.png",
+    "source": "https://www.henu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "哈尔滨工程大学": {
+    "file": "heu.png",
+    "source": "https://www.hrbeu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "河海大学": {
+    "file": "hhu.png",
+    "source": "https://www.hhu.edu.cn/_upload/tpl/05/df/1503/template1503/images/logo.svg",
+    "dark": true
+  },
+  "湖南大学": {
+    "file": "hnu.png",
+    "source": "https://www.hnu.edu.cn/images/foot-logo.png",
+    "dark": true
+  },
+  "华中农业大学": {
+    "file": "hzau.png",
+    "source": "https://www.hzau.edu.cn/images/LOGO.png",
+    "dark": true
+  },
+  "吉林大学": {
+    "file": "jlu.jpeg",
+    "source": "https://www.jlu.edu.cn/images/logo.jpg",
+    "dark": false
+  },
+  "辽宁大学": {
+    "file": "lnu.png",
+    "source": "https://www.lnu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "宁波大学": {
+    "file": "nbu.png",
+    "source": "https://www.nbu.edu.cn/sy_images25/logo.png",
+    "dark": true
+  },
+  "华北电力大学": {
+    "file": "ncepu.png",
+    "source": "https://www.ncepu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "东北农业大学": {
+    "file": "neau.png",
+    "source": "https://www.neau.edu.cn/images/logo2.png",
+    "dark": true
+  },
+  "东北师范大学": {
+    "file": "nenu.png",
+    "source": "https://www.nenu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "南京农业大学": {
+    "file": "njau.png",
+    "source": "https://www.njau.edu.cn/_upload/tpl/00/3c/60/template60/images/logo.svg",
+    "dark": true
+  },
+  "南京大学": {
+    "file": "nju.png",
+    "source": "https://www.nju.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "国防科技大学": {
+    "file": "nudt.png",
+    "source": "https://www.nudt.edu.cn/images/logo.svg",
+    "dark": true
+  },
+  "南京信息工程大学": {
+    "file": "nuist.png",
+    "source": "https://www.nuist.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "西北大学": {
+    "file": "nwu.png",
+    "source": "https://www.nwu.edu.cn/images/foot-logo.png",
+    "dark": true
+  },
+  "北京协和医学院": {
+    "file": "pumc.png",
+    "source": "https://www.pumc.edu.cn/images/logo2026.png",
+    "dark": true
+  },
+  "青海大学": {
+    "file": "qhu.png",
+    "source": "https://www.qhu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "四川大学": {
+    "file": "scu.png",
+    "source": "https://www.scu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "山东大学": {
+    "file": "sdu.png",
+    "source": "https://www.sdu.edu.cn/images/logo.svg",
+    "dark": true
+  },
+  "东南大学": {
+    "file": "seu.png",
+    "source": "https://www.seu.edu.cn/_upload/tpl/0b/59/2905/template2905/images/mlogo.png",
+    "dark": true
+  },
+  "上海大学": {
+    "file": "shu.png",
+    "source": "https://www.shu.edu.cn/images/logoft.svg",
+    "dark": false
+  },
+  "陕西师范大学": {
+    "file": "snnu.png",
+    "source": "https://www.snnu.edu.cn/images/fd-logo.png",
+    "dark": true
+  },
+  "同济大学": {
+    "file": "tongji.png",
+    "source": "https://www.tongji.edu.cn/images/ylogo.svg",
+    "dark": false
+  },
+  "清华大学": {
+    "file": "tsinghua.png",
+    "source": "https://www.tsinghua.edu.cn/image/logo180.png",
+    "dark": true
+  },
+  "太原理工大学": {
+    "file": "tyut.png",
+    "source": "https://www.tyut.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "中国科学院大学": {
+    "file": "ucas.png",
+    "source": "https://www.ucas.edu.cn/images/moble_logo.png",
+    "dark": true
+  },
+  "对外经济贸易大学": {
+    "file": "uibe.png",
+    "source": "https://www.uibe.edu.cn/2025/images/logo.png",
+    "dark": true
+  },
+  "武汉理工大学": {
+    "file": "whut.png",
+    "source": "https://www.whut.edu.cn/material/img/whlg_logo1.png",
+    "dark": true
+  },
+  "西安电子科技大学": {
+    "file": "xidian.png",
+    "source": "https://www.xidian.edu.cn/2020images/logo-on.png",
+    "dark": false
+  },
+  "西安交通大学": {
+    "file": "xjtu.png",
+    "source": "https://www.xjtu.edu.cn/img/logo_pic99.png",
+    "dark": true
+  },
+  "云南大学": {
+    "file": "ynu.png",
+    "source": "https://www.ynu.edu.cn/images/logo0430.png",
+    "dark": true
+  },
+  "中南财经政法大学": {
+    "file": "zuel.png",
+    "source": "https://www.zuel.edu.cn/_upload/tpl/03/b6/950/template950/images/logo.svg",
+    "dark": true
+  },
+  "华中师范大学": {
+    "file": "ccnu.png",
+    "source": "https://www.ccnu.edu.cn/newskin/images/logo.png",
+    "dark": true
+  },
+  "广西大学": {
+    "file": "gxu.png",
+    "source": "https://www.gxu.edu.cn/images/logo2.png",
+    "dark": true
+  },
+  "广州中医药大学": {
+    "file": "gzucm.png",
+    "source": "https://www.gzucm.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "江南大学": {
+    "file": "jiangnan.png",
+    "source": "https://www.jiangnan.edu.cn/images/logo1.png",
+    "dark": true
+  },
+  "中央民族大学": {
+    "file": "minzu.png",
+    "source": "https://www.muc.edu.cn/images/logo1.png",
+    "dark": true
+  },
+  "南方科技大学": {
+    "file": "sustech.png",
+    "source": "https://www.sustech.edu.cn/static/images/sustech-logo-cn.png",
+    "dark": true
+  },
+  "西南交通大学": {
+    "file": "swjtu.png",
+    "source": "https://www.swjtu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "西南财经大学": {
+    "file": "swufe.png",
+    "source": "https://www.swufe.edu.cn/images/x-logo.png",
+    "dark": true
+  },
+  "西南大学": {
+    "file": "swu.png",
+    "source": "https://www.swu.edu.cn/images/logo0603.png",
+    "dark": true
+  },
+  "天津大学": {
+    "file": "tju.png",
+    "source": "https://www.tju.edu.cn/images/tjulogo.png",
+    "dark": true
+  },
+  "中国石油大学（华东）": {
+    "file": "upc.png",
+    "source": "https://www.upc.edu.cn/ximages/f_logo.png",
+    "dark": true
+  },
+  "湘潭大学": {
+    "file": "xtu.png",
+    "source": "https://www.xtu.edu.cn/images/logo.png",
+    "dark": true
+  },
+  "南京医科大学": {
+    "file": "njmu.png",
+    "source": "https://zs.njmu.edu.cn/_upload/site/00/5a/90/logo.png"
   }
 }
