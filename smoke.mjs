@@ -69,7 +69,9 @@ try {
   assert.match(await p.locator("article").first().innerText(), /北京大学/);
   await click("添加模块");
   await click("自定义模块");
-  await p.locator("textarea").fill("跨页中文测试".repeat(650) + "结束");
+  await p
+    .getByRole("textbox", { name: "详细内容" })
+    .fill("跨页中文测试".repeat(650) + "结束");
   await click("保存");
   console.log(await p.locator(".paperinfo").innerText());
   await pdf("long");

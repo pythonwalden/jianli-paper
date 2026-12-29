@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { X, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
-import { FormatField } from "./text";
+import { FormatField } from "./FormatField";
 import { section, row } from "./sample";
 import schools from "./schools.json" with { type: "json" };
 import { SchoolLogo } from "./SchoolLogo";

@@ -99,25 +99,98 @@ try {
   await p.getByLabel("下载文件名规则").fill("{姓名}-{岗位}-{公司}");
   await click(p, "保存");
   await click(p, "个人总结");
-  const body = p.locator("textarea");
-  await body.fill("测试加粗 斜体字 下划线 示例链接");
-  async function format(start, end, k) {
+  const body = p.getByRole("textbox", { name: "详细内容" });
+  async function select(start, end) {
     await body.evaluate(
-      (e, [a, b]) => {
-        e.focus();
-        e.setSelectionRange(a, b);
+      (el, [start, end]) => {
+        el.focus();
+        const point = (idx) => {
+          const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = w.nextNode(); n; n = w.nextNode()) {
+            if (idx <= n.length) return [n, idx];
+            idx -= n.length;
+          }
+          throw Error("超出文本范围");
+        };
+        window.getSelection().setBaseAndExtent(...point(start), ...point(end));
       },
       [start, end],
     );
-    await p.getByTitle(k, { exact: true }).click();
-    await p.waitForTimeout(40);
+    await p.waitForTimeout(70);
   }
+  async function format(start, end, k) {
+    await select(start, end);
+    await click(p, k);
+  }
+  const pressed = async (label, v) =>
+    assert.equal(
+      await p.getByTitle(label, { exact: true }).getAttribute("aria-pressed"),
+      String(v),
+    );
+  const sample = "机器人软件";
+  for (const title of ["加粗", "斜体", "下划线"]) {
+    await body.fill(sample);
+    await format(0, 5, title);
+    await pressed(title, true);
+    await click(p, title);
+    await pressed(title, false);
+    assert.equal(await body.textContent(), sample);
+    assert.equal(await p.evaluate(() => String(getSelection())), sample);
+  }
+  await body.fill("");
+  await body.evaluate((e) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData(
+      "text/plain",
+      "**机器人软件**　C++、ROS\n**推理部署**　LoRA、INT8",
+    );
+    e.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  assert.deepEqual(await body.locator("strong").allTextContents(), [
+    sample,
+    "推理部署",
+  ]);
+  assert(!(await body.innerText()).includes("**"));
+  await format(0, 5, "斜体");
+  await pressed("加粗", true);
+  await click(p, "加粗");
+  assert.equal(await body.locator("em").innerText(), sample);
+  await pressed("斜体", true);
+  await body.press("Control+i");
+  assert.equal(await body.locator("em").count(), 0);
+  await format(0, 5, "加粗");
+  await format(3, 5, "加粗");
+  assert.equal(await body.locator("strong").first().innerText(), "机器人");
+  await body.press("Control+a");
+  await click(p, "项目符号");
+  assert.equal(await body.locator(".listed").count(), 2);
+  await click(p, "项目符号");
+  await body.press("Control+a");
+  await body.press("Backspace");
+  await click(p, "清除格式");
+  await body.press("Control+b");
+  await pressed("加粗", true);
+  await p.keyboard.insertText("输入");
+  await body.press("Control+b");
+  await p.keyboard.insertText("正文");
+  assert.equal(await body.locator("strong").innerText(), "输入");
+  assert.equal(await body.textContent(), "输入正文");
+  await body.fill("测试加粗 斜体字 下划线 示例链接");
+  // A contenteditable replacement can inherit the first character's marks.
+  await body.press("Control+a");
+  await click(p, "清除格式");
   await format(0, 4, "加粗");
-  let n = (await body.inputValue()).indexOf("斜体字");
+  let n = (await body.textContent()).indexOf("斜体字");
   await format(n, n + 3, "斜体");
-  n = (await body.inputValue()).indexOf("下划线");
+  n = (await body.textContent()).indexOf("下划线");
   await format(n, n + 3, "下划线");
-  n = (await body.inputValue()).indexOf("示例链接");
+  n = (await body.textContent()).indexOf("示例链接");
   p.once("dialog", (d) => d.accept("https://example.org/job"));
   await format(n, n + 4, "插入链接");
   await click(p, "保存");
@@ -125,6 +198,12 @@ try {
     await p.locator('article a[href="https://example.org/job"]').count(),
     1,
   );
+  await click(p, "个人总结");
+  assert.equal(await body.locator("strong").innerText(), "测试加粗");
+  assert.equal(await body.locator("em").innerText(), "斜体字");
+  assert.equal(await body.locator("u").innerText(), "下划线");
+  assert.equal(await body.locator("a").innerText(), "示例链接");
+  await click(p, "保存");
   const file = await download(p, "下载 PDF", "workflow.pdf");
   assert(file.endsWith("-后端开发-示例公司.pdf"));
   await click(p, "简历检查");
