@@ -484,3 +484,28 @@
     flex-basis: calc(100% - 26px);
   }
 }
+.sync-status {
+  margin: 10px 22px 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: #f1f5ff;
+  color: #365476;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .lib-tabs {
+    gap: 1px;
+    font-size: 12px;
+  }
+  .lib-tabs button {
+    padding-inline: 5px;
+  }
+  .sync-status {
+    margin: 0 12px;
+  }
+}

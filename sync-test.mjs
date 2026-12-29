@@ -1,0 +1,142 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, writeFile, rm, readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const dir = await mkdtemp(join(tmpdir(), "jianli-versions-"));
+const folder = join(dir, "versions");
+const cli = async (...args) =>
+  JSON.parse(
+    (
+      await promisify(execFile)(process.execPath, ["cli.mjs", ...args], {
+        env: { ...process.env, JIANLI_DIR: dir },
+      })
+    ).stdout,
+  );
+const b = await chromium.launch({
+  channel: "chrome",
+  args: ["--no-proxy-server"],
+});
+try {
+  await cli("sync", folder);
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  p.setDefaultTimeout(18000);
+  p.on("pageerror", (e) => console.log("page error", e.message));
+  await p.addInitScript(() => {
+    window.showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle("versions", {
+        create: true,
+      });
+  });
+  const click = (name) =>
+    p.getByRole("button", { name, exact: true }).first().click();
+  const copy = async (file) => {
+    const contents = await readFile(file, "utf8");
+    await p.evaluate(
+      async ({ contents, name }) => {
+        const d = await window.showDirectoryPicker();
+        const w = await (
+          await d.getFileHandle(name, { create: true })
+        ).createWritable();
+        await w.write(contents);
+        await w.close();
+      },
+      { contents, name: file.split(/[\\/]/).at(-1) },
+    );
+  };
+  const url = process.argv[2] || "http://localhost:5187/";
+  await p.goto(url);
+  await click("我的简历");
+  p.once("dialog", (d) => d.accept());
+  await click("同步文件夹");
+  await p.getByText("停止同步", { exact: true }).waitFor();
+  await p.waitForFunction(async () => {
+    for await (const name of (await window.showDirectoryPicker()).keys())
+      if (name.startsWith("web-")) return true;
+    return false;
+  });
+  const mirror = await p.evaluate(async () => {
+    for await (const [name, f] of (
+      await window.showDirectoryPicker()
+    ).entries())
+      if (name.startsWith("web-")) return (await f.getFile()).text();
+  });
+  const web = join(dir, "webdraft.json");
+  await writeFile(web, mirror);
+  assert.equal((await cli("--file", web, "get")).data.person.name, "林知远");
+  await click("关闭");
+  let r = await cli("new");
+  await copy(r.snapshot);
+  for (let i = 1; i <= 21; i++) {
+    r = await cli("set", r.version, "title", "求职简历 " + i);
+    await copy(r.snapshot);
+  }
+  assert.equal((await readdir(folder)).length, 22);
+  const versions = await cli("versions");
+  assert.equal(versions.items.length, 22);
+  assert.equal(versions.items[0].title, "求职简历 21");
+  await assert.rejects(
+    cli("--file", r.snapshot, "set", r.version, "title", "覆盖"),
+    /只读/,
+  );
+  await p.reload();
+  const title = p.getByLabel("简历名称", { exact: true });
+  await p.waitForFunction(
+    () => document.querySelector("nav input")?.value === "求职简历 21",
+  );
+  await click("我的简历");
+  await click("同步版本");
+  await p.waitForFunction(
+    () => document.querySelectorAll(".doc-card").length === 22,
+  );
+  assert.equal(
+    await p.locator(".doc-card b").first().innerText(),
+    "求职简历 21",
+  );
+  await p.screenshot({ path: "tmp/sync-desktop.png" });
+  await p.setViewportSize({ width: 375, height: 805 });
+  await p.waitForTimeout(350);
+  assert(
+    await p
+      .locator(".wide")
+      .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+  );
+  await p.screenshot({ path: "tmp/sync-mobile.png" });
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await click("关闭");
+  await title.fill("网页另存");
+  await p.getByText("已保存至本地", { exact: true }).waitFor();
+  await p.waitForFunction(async () => {
+    for await (const [name, f] of (
+      await window.showDirectoryPicker()
+    ).entries())
+      if (
+        name.startsWith("web-") &&
+        (await (await f.getFile()).text()).includes("网页另存")
+      )
+        return true;
+    return false;
+  });
+  await p.reload();
+  await click("我的简历");
+  await click("同步版本");
+  await p.waitForFunction(
+    () => document.querySelectorAll(".doc-card").length === 22,
+  );
+  assert.equal(
+    await p.locator(".doc-card b").first().innerText(),
+    "求职简历 21",
+  );
+  await click("停止同步");
+  await p.getByText("同步文件夹", { exact: true }).waitFor();
+  await cli("sync", "off");
+  assert(!(await cli("undo", r.version)).snapshot);
+  console.log(
+    "PASS CLI snapshots, website mirror, auto-open, 22 versions, immutable originals, reload deduplication and stop",
+  );
+} finally {
+  await b.close();
+  await rm(dir, { recursive: true, force: true });
+}

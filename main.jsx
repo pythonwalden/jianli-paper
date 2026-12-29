@@ -68,8 +68,9 @@ import { Audit, optimize } from "./Audit";
 import { Library, Naming } from "./Documents.jsx";
 import { Sparkles, FileCheck2, Settings2 } from "lucide-react";
 import * as library from "./library";
+import { mirrorDraft, synchronize } from "./sync";
 import { missing } from "./text";
-function App({ record }) {
+function App({ record, syncMessage }) {
   const [calibri, setCalibri] = useState(null);
   useEffect(() => {
     localCalibri().then(setCalibri);
@@ -77,11 +78,14 @@ function App({ record }) {
   async function enableCalibri() {
     const face = await localCalibri(true);
     setCalibri(face);
-    if (!face) alert("无法读取本机 Calibri。请检查字体安装和浏览器的本地字体权限。PDF 将使用字宽兼容的 Carlito。");
+    if (!face)
+      alert(
+        "无法读取本机 Calibri。请检查字体安装和浏览器的本地字体权限。PDF 将使用字宽兼容的 Carlito。",
+      );
   }
   const [data, set] = useState(record?.data || demo),
     [usage, setUsage] = useState(0),
-    [message, notify] = useState(""),
+    [message, notify] = useState(syncMessage || ""),
     [panel, panelTo] = useState(""),
     [editor, edit] = useState(null),
     [preview, show] = useState(false),
@@ -104,6 +108,9 @@ function App({ record }) {
     panelTo("");
     open("");
     canvas.current?.scrollTo(0, 0);
+    mirrorDraft(doc).catch(() =>
+      notify("网页已保存，同步暂停，请检查「我的简历」中的文件夹权限。"),
+    );
   }
   function write(next, key) {
     const token = ++revision.current;
@@ -117,7 +124,11 @@ function App({ record }) {
       .then(async () => {
         if (merge && token !== revision.current && key === lastEdit.current.key)
           return;
-        const { doc, copy } = await library.persist(next, merge);
+        const { doc, copy, forked } = await library.persist(next, merge);
+        if (forked) notify("已另存为网页草稿，原同步版本已保留。");
+        mirrorDraft(doc).catch(() =>
+          notify("网页已保存，同步暂停，请检查「我的简历」中的文件夹权限。"),
+        );
         saveError.current = false;
         if (copy) {
           notify("另一窗口已更新，当前修改已另存为冲突副本。");
@@ -517,7 +528,9 @@ function App({ record }) {
               panelTo("library");
             }}
           >
-            <span>我的简历 <ChevronDown /></span>
+            <span>
+              我的简历 <ChevronDown />
+            </span>
             <Flight />
           </button>
           <h2>
@@ -713,11 +726,16 @@ function App({ record }) {
                   if (e.pointerType === "mouse") tryColor(c);
                 }}
                 onPointerLeave={() => tryColor(null)}
-                onFocus={(e) => {if(e.target.matches(":focus-visible")) tryColor(c)}}
+                onFocus={(e) => {
+                  if (e.target.matches(":focus-visible")) tryColor(c);
+                }}
                 onBlur={() => tryColor(null)}
                 aria-pressed={!theme && c === st.color}
                 style={{ background: c, color: c }}
-                onClick={() => { tryColor(null); update({ theme: null, color: c }); }}
+                onClick={() => {
+                  tryColor(null);
+                  update({ theme: null, color: c });
+                }}
               >
                 {!theme && st.color === c && <Check />}
               </button>
@@ -740,12 +758,18 @@ function App({ record }) {
           <h4>字体大小</h4>
           <div className="typefaces">
             中文 · 思源宋体　西文 · Calibri
-            {calibri ? <div>PDF 已启用本机 Calibri</div> : <>
-              <div>PDF 默认使用兼容字体 Carlito</div>
-              {window.queryLocalFonts && (
-                <button onClick={enableCalibri}>允许 PDF 使用本机 Calibri</button>
-              )}
-            </>}
+            {calibri ? (
+              <div>PDF 已启用本机 Calibri</div>
+            ) : (
+              <>
+                <div>PDF 默认使用兼容字体 Carlito</div>
+                {window.queryLocalFonts && (
+                  <button onClick={enableCalibri}>
+                    允许 PDF 使用本机 Calibri
+                  </button>
+                )}
+              </>
+            )}
           </div>
           {slider("姓名", "nameSize", 21, 40, 1, " px")}
           {slider("模块标题", "heading", 14, 24, 1, " px")}
@@ -792,5 +816,15 @@ function App({ record }) {
 const root = createRoot(document.getElementById("root"));
 library
   .boot()
-  .then((record) => root.render(<App record={record} />))
+  .then(async (record) => {
+    let syncMessage;
+    try {
+      const { latest, warning } = await synchronize();
+      if (latest) record = await library.openDoc(latest.id);
+      syncMessage = warning;
+    } catch (e) {
+      syncMessage = "本地同步暂停 · " + e.message;
+    }
+    root.render(<App record={record} syncMessage={syncMessage} />);
+  })
   .catch(() => root.render(<App />));

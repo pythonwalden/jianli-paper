@@ -100,6 +100,22 @@ export async function addDocs(records) {
   return first ? focus(first) : active;
 }
 export const create = (data) => addDocs([make(data)]);
+export async function addSnapshot(snapshot, data) {
+  const record = {
+    ...make(validate(data)),
+    id: "snapshot-" + snapshot.id,
+    time: snapshot.time,
+    snapshot: snapshot.version,
+  };
+  return tx((store, done) => {
+    const request = store.getKey(record.id);
+    request.onsuccess = () => {
+      if (request.result !== undefined) return done(null);
+      store.add(record);
+      done(record);
+    };
+  });
+}
 export async function rename(doc, title) {
   const next = await tx((s, done) => {
     const r = s.get(doc.id);
@@ -155,6 +171,13 @@ export async function persist(data, merge = false) {
         });
         s.add(copy);
         done({ copy: true, doc: copy });
+        return;
+      }
+      if (x.snapshot) {
+        const draft = make(data);
+        draft.history = [{ time: x.time, data: x.data }];
+        s.add(draft);
+        done({ doc: draft, forked: true });
         return;
       }
       const history =
@@ -281,12 +304,10 @@ export async function importFile(file) {
     throw Error("无效的备份");
   const docs = entries.map((x) => ({
     ...make(validate(x.data), !!x.deleted),
-    history: (x.history || [])
-      .slice(0, 20)
-      .map((h) => ({
-        time: Number(h.time) || Date.now(),
-        data: validate(h.data),
-      })),
+    history: (x.history || []).slice(0, 20).map((h) => ({
+      time: Number(h.time) || Date.now(),
+      data: validate(h.data),
+    })),
   }));
   const sources = new Set(
     docs

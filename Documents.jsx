@@ -13,6 +13,7 @@ import {
 import * as lib from "./library";
 import { pdfFolder } from "./destination";
 import { FolderOpen } from "lucide-react";
+import { syncFolder, synchronize, enableSync, stopSync } from "./sync";
 export function Modal({ title, close, children, wide = false }) {
   useEffect(() => {
     const key = (e) => {
@@ -184,15 +185,63 @@ export function Naming({ data, close, commit }) {
   );
 }
 export function Library({ data, close, manage, commit, naming }) {
+  const [folder, setFolder] = useState(null);
+  const [paused, pause] = useState(false);
+  const [pending, setPending] = useState(false);
   const [docs, set] = useState([]),
     [tab, choose] = useState("简历"),
     [error, fail] = useState("");
+  async function reload() {
+    try {
+      const dir = await syncFolder();
+      setFolder(dir);
+      if (dir) {
+        const { warning } = await synchronize();
+        fail(warning || "");
+        pause(false);
+      }
+    } catch (e) {
+      pause(true);
+      fail("同步暂停 · " + e.message);
+    }
+    try {
+      set(await lib.list());
+    } catch {
+      fail("读取本地简历失败，可先导出当前简历。");
+    }
+  }
   useEffect(() => {
-    lib
-      .list()
-      .then(set)
-      .catch(() => fail("读取本地简历失败，可先导出当前简历。"));
+    reload();
   }, []);
+  async function linkDirectory() {
+    if (
+      !folder &&
+      !confirm(
+        "请选择简页专用的本地文件夹。启用后会读取其中的简页版本，并将本浏览器中所有未删除的简历（含照片）保存到该目录。请勿选择公共或云盘目录。",
+      )
+    )
+      return;
+    setPending(true);
+    try {
+      const dir =
+        folder ||
+        (await window.showDirectoryPicker({
+          id: "jianli-versions",
+          mode: "readwrite",
+        }));
+      await enableSync(dir);
+      setFolder(dir);
+      const { latest, warning } = await synchronize();
+      pause(false);
+      fail(warning || "");
+      if (latest && !warning) await manage(() => lib.openDoc(latest.id));
+      else set(await lib.list());
+    } catch (e) {
+      if (e.name !== "AbortError") fail("无法同步，请检查文件夹和访问权限。");
+    } finally {
+      setPending(false);
+    }
+  }
   const current = lib.current();
   const refresh = async (fn) => {
     try {
@@ -206,7 +255,10 @@ export function Library({ data, close, manage, commit, naming }) {
   const selected = docs.find((x) => x.id === current?.id);
   const home = tab === "简历",
     trash = tab === "回收站";
-  const items = docs.filter((d) => d.deleted === trash);
+  const snapshots = tab === "同步版本";
+  const items = docs.filter(
+    (d) => d.deleted === trash && (!snapshots || d.snapshot),
+  );
   return (
     <Modal title="我的简历" close={close} wide>
       <div className="lib-actions">
@@ -239,9 +291,46 @@ export function Library({ data, close, manage, commit, naming }) {
           <Download />
           备份全部
         </button>
+        {typeof window.showDirectoryPicker === "function" && (
+          <button
+            className="outline"
+            disabled={pending}
+            onClick={linkDirectory}
+          >
+            <FolderOpen />
+            {!folder ? "同步文件夹" : paused ? "恢复同步" : "立即同步"}
+          </button>
+        )}
       </div>
+      {folder && (
+        <div className="sync-status">
+          <span>
+            {paused ? "同步暂停" : "同步目录"} · {folder.name}
+          </span>
+          <button
+            disabled={pending}
+            onClick={async () => {
+              try {
+                await stopSync();
+                setFolder(null);
+                pause(false);
+                fail("");
+              } catch {
+                fail("未能关闭同步");
+              }
+            }}
+          >
+            停止同步
+          </button>
+        </div>
+      )}
       <div className="lib-tabs">
-        {["简历", "历史版本", "回收站"].map((t) => (
+        {[
+          "简历",
+          ...(folder || docs.some((d) => d.snapshot) ? ["同步版本"] : []),
+          "历史版本",
+          "回收站",
+        ].map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => choose(t)}>
             {t}
           </button>
@@ -249,7 +338,7 @@ export function Library({ data, close, manage, commit, naming }) {
       </div>
       <div className="lib-scroll">
         {error && <p className="danger">{error}</p>}
-        {home || trash ? (
+        {home || trash || snapshots ? (
           <div className="cards">
             {items.map((d) => (
               <div
@@ -277,6 +366,9 @@ export function Library({ data, close, manage, commit, naming }) {
                     <b>{d.data.title || "未命名"}</b>
                     <small>
                       {d.id === current?.id ? "当前 · " : ""}
+                      {d.snapshot
+                        ? "同步版 · " + d.snapshot.slice(0, 6) + " · "
+                        : ""}
                       {new Date(d.time).toLocaleString("zh-CN")}
                     </small>
                   </div>
@@ -304,21 +396,23 @@ export function Library({ data, close, manage, commit, naming }) {
                     </>
                   ) : (
                     <>
-                      <button
-                        title="重命名"
-                        onClick={() =>
-                          manage(async () => {
-                            const title = prompt(
-                              "简历名称",
-                              d.data.title,
-                            )?.trim();
-                            if (!title) return;
-                            return lib.rename(d, title);
-                          })
-                        }
-                      >
-                        <Pencil />
-                      </button>
+                      {!d.snapshot && (
+                        <button
+                          title="重命名"
+                          onClick={() =>
+                            manage(async () => {
+                              const title = prompt(
+                                "简历名称",
+                                d.data.title,
+                              )?.trim();
+                              if (!title) return;
+                              return lib.rename(d, title);
+                            })
+                          }
+                        >
+                          <Pencil />
+                        </button>
+                      )}
                       <button
                         title="复制简历"
                         onClick={() =>
@@ -398,7 +492,11 @@ export function Library({ data, close, manage, commit, naming }) {
         )}
       </div>
       <footer>
-        <small>只保存在本机。全部备份含历史和回收站，导入会新建副本。</small>
+        <small>
+          {folder || snapshots
+            ? "同步版本编辑后自动另存。回收站和停止同步均不删除磁盘文件。"
+            : "只保存在本机。全部备份含历史和回收站，导入会新建副本。"}
+        </small>
         <i />
         <button onClick={naming}>命名设置</button>
       </footer>

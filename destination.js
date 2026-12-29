@@ -1,5 +1,8 @@
 // Keep the directory handle separate from resume data, history and backups.
 export function pdfFolder(value) {
+  return preference("pdfFolder", value);
+}
+export function preference(key, value) {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open("jianli-preferences", 1);
     open.onupgradeneeded = () => open.result.createObjectStore("settings");
@@ -14,10 +17,10 @@ export function pdfFolder(value) {
         const store = tx.objectStore("settings");
         const request =
           value === undefined
-            ? store.get("pdfFolder")
+            ? store.get(key)
             : value === null
-              ? store.delete("pdfFolder")
-              : store.put(value, "pdfFolder");
+              ? store.delete(key)
+              : store.put(value, key);
         tx.oncomplete = () => resolve(request.result ?? null);
         tx.onabort = () => reject(tx.error);
       } catch (e) {

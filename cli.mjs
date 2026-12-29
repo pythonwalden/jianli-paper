@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID, createHash } from "node:crypto";
 import { blank, validate } from "./library.js";
 import { applyChanges } from "./changes.js";
+import { configure, syncPath, publish, versions } from "./cli-sync.mjs";
 const args = process.argv.slice(2);
 function option(key) {
   const i = args.indexOf(key);
@@ -14,6 +15,9 @@ function option(key) {
 }
 const help = `node cli.mjs [--file 简历.json] [--index 0] 命令
 new                       创建一份空白简历，不覆盖已有文件
+sync 目录                  设置自动同步目录，off 关闭
+versions                  查看同步版本和网页草稿
+publish                   将当前版本单独发布到同步目录
 list                      列出备份中的简历
 get                       读取内容与版本
 set 版本 字段路径 值         修改一项
@@ -39,11 +43,16 @@ async function main() {
   const [action, ...values] = args;
   if (!action || action === "help" || action === "--help")
     return console.log(help);
+  if (action === "sync" && values.length === 1)
+    return print(await configure(dir, values[0]));
+  if (action === "versions" && !values.length)
+    return print(await versions(dir));
   const arity = {
     new: 0,
     init: 0,
     get: 0,
     list: 0,
+    publish: 0,
     check: 0,
     pdf: 1,
     set: 3,
@@ -55,6 +64,23 @@ async function main() {
   if (!/\.json$/i.test(path)) throw Error("请使用 JSON 文件");
   const create = action === "new" || action === "init";
   const editing = ["set", "patch", "undo"].includes(action);
+  if (editing && /(?:^|[\\/])(?:cli|web)-[^\\/]+\.jianli\.json$/i.test(path))
+    throw Error("同步版本只读，请先复制到新的工作文件，再编辑副本");
+  const folder =
+    editing || create || action === "publish" ? await syncPath(dir) : null;
+  async function saved(data, version, index = 0) {
+    const result = { path, index, version };
+    if (folder) {
+      try {
+        result.snapshot = await publish(folder, data, version, action);
+      } catch (e) {
+        result.warning =
+          "本地已保存，同步失败。请修复目录后使用 publish 重试。" + e.message;
+        process.exitCode = 2;
+      }
+    }
+    print(result);
+  }
   if (create) await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const lock = path + ".lock",
     temp = path + "." + randomUUID() + ".tmp";
@@ -71,7 +97,7 @@ async function main() {
         2,
       );
       await writeFile(path, raw, { flag: "wx", mode: 0o600 });
-      return print({ path, version: versionOf(raw, 0) });
+      return await saved(blank(), versionOf(raw, 0));
     }
     const raw = await readFile(path, "utf8").catch((e) => {
       if (e.code === "ENOENT")
@@ -103,6 +129,13 @@ async function main() {
       throw Error("简历不存在或已移入回收站");
     const data = validate(doc.data),
       version = versionOf(raw, index);
+    if (action === "publish")
+      return print({
+        path,
+        index,
+        version,
+        snapshot: await publish(folder, data, version, action),
+      });
     if (action === "get") {
       const { photo, wordmark, ...person } = data.person;
       return print({
@@ -165,7 +198,7 @@ async function main() {
     if ((await readFile(path, "utf8")) !== raw)
       throw Error("文件已更改，请重新读取");
     await rename(temp, path);
-    print({ path, index, version: versionOf(next, index) });
+    await saved(doc.data, versionOf(next, index), index);
   } finally {
     if (editing) {
       await unlink(temp).catch(() => {});

@@ -2,13 +2,13 @@
 
 [在线编辑](https://huangzhenyang.cn/resume/) · [源码](https://github.com/pythonwalden/jianli-paper)
 
-分岗位管理多份简历，可指定 PDF 默认保存文件夹。支持本地 CLI 独立编辑、检查和导出。无需注册。
+分岗位管理多份简历，CLI 每次修改都单独留档。授权本机同步文件夹后，打开网页即可查看新旧版本。无需注册。
 
 ![简页编辑器，左侧管理模块，中间预览 A4 简历，右侧调整样式](preview.png)
 
 ## 用 Codex 修改简历
 
-直接运行 `node cli.mjs new` 新建本地简历，或通过 `node cli.mjs --file 简历.json get` 读取已有备份。支持版本校验、批量编辑、撤销、检查和 PDF 导出。无需配对，网页草稿与本地文件独立保存。详见 [CLI 使用说明](CLI.md)。
+直接运行 `node cli.mjs new` 新建本地简历，或通过 `node cli.mjs --file 简历.json get` 读取已有备份。支持版本校验、批量编辑、撤销、检查和 PDF 导出。需要同步时，用 `node cli.mjs sync 目录` 指定本机专用文件夹，再在桌面版 Chrome 或 Edge 的「我的简历 → 同步文件夹」授权同一目录。网页草稿会写入该目录，CLI 每次保存都可在「同步版本」中查看。详见 [CLI 使用说明](CLI.md)。
 
 ## 编辑器交互
 
@@ -53,7 +53,7 @@ npm ci
 npm run dev -- --port 5187
 ```
 
-执行 `npm test` 自动构建、启动本地预览并用 Chrome 运行八组测试，涵盖保存位置、 CLI 与版本校验、交互与动态效果、素材与配色、简历库、备份、跨窗口冲突、排版、PDF 导出、手机菜单及异常处理。截图和 PDF 写入已忽略的 tmp 目录。执行 `npm run build` 后，将 dist 内容部署到静态网站目录，访问路径以 / 结尾。
+执行 `npm test` 自动构建、启动本地预览并用 Chrome 运行九组测试，涵盖双向同步、保存位置、CLI 与版本校验、交互与动态效果、素材与配色、简历库、备份、跨窗口冲突、排版、PDF 导出、手机菜单及异常处理。截图和 PDF 写入已忽略的 tmp 目录。执行 `npm run build` 后，将 dist 内容部署到静态网站目录，访问路径以 / 结尾。
 
 ## 来源与许可
 
