@@ -1,12 +1,19 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
-import { resolve, join, dirname } from "node:path";
+import { resolve, join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { dimensions } from "./typography.js";
 import { blank, validate } from "./library.js";
 import { applyChanges } from "./changes.js";
-import { configure, syncPath, publish, versions } from "./cli-sync.mjs";
+import {
+  configure,
+  syncPath,
+  publish,
+  versions,
+  versionOf,
+  catalogRoot,
+} from "./cli-sync.mjs";
 const args = process.argv.slice(2);
 function option(key) {
   const i = args.indexOf(key);
@@ -19,7 +26,9 @@ const help = `node cli.mjs [--file 简历.json] [--index 0] 命令
 patch 版本 修改.json --out 新版.json [--pdf 新版.pdf]  另存、检查并同步
 new                       创建一份空白简历，不覆盖已有文件
 sync 目录                  设置自动同步目录，off 关闭
-versions                  查看同步版本和网页草稿
+catalog 目录              以此目录顶层简历 JSON 为主列表
+remove 版本               将 --file 指定的目录简历移入历史归档
+versions                  刷新并查看同步版本和网页草稿
 publish                   将当前版本单独发布到同步目录
 list                      列出备份中的简历
 get                       读取内容与版本
@@ -29,12 +38,6 @@ undo 版本                  恢复上一版
 check                     检查内容和页数
 pdf 输出路径.pdf            新建 PDF，拒绝覆盖`;
 const parse = (text) => JSON.parse(text.replace(/^\uFEFF/, ""));
-const versionOf = (raw, i) =>
-  createHash("sha256")
-    .update(raw)
-    .update(":" + i)
-    .digest("hex")
-    .slice(0, 20);
 const print = (value) => console.log(JSON.stringify(value, null, 2));
 
 async function main() {
@@ -65,7 +68,10 @@ async function main() {
     return print(await configure(dir, values[0]));
   if (action === "versions" && !values.length)
     return print(await versions(dir));
+  if (action === "catalog" && values.length === 1)
+    return print(await versions(dir, values[0]));
   const arity = {
+    remove: 1,
     new: 0,
     init: 0,
     get: 0,
@@ -81,7 +87,7 @@ async function main() {
     throw Error(help);
   if (!/\.json$/i.test(path)) throw Error("请使用 JSON 文件");
   const create = action === "new" || action === "init";
-  const editing = ["set", "patch", "undo"].includes(action);
+  const editing = ["set", "patch", "undo", "remove"].includes(action);
   if (
     editing &&
     !out &&
@@ -100,6 +106,7 @@ async function main() {
     if (folder) {
       try {
         result.snapshot = await publish(folder, data, version, action);
+        if (await catalogRoot(dir)) await versions(dir);
       } catch (e) {
         result.warning =
           "本地已保存，同步失败。请修复目录后使用 publish 重试。" + e.message;
@@ -156,13 +163,10 @@ async function main() {
       throw Error("简历不存在或已移入回收站");
     const data = validate(doc.data),
       version = versionOf(raw, index);
-    if (action === "publish")
-      return print({
-        path,
-        index,
-        version,
-        snapshot: await publish(folder, data, version, action),
-      });
+    if (action === "publish") {
+      if (!folder) throw Error("请先使用 sync 指定同步文件夹");
+      return await saved(data, version, index);
+    }
     if (action === "get") {
       const { photo, wordmark, ...person } = data.person;
       return print({
@@ -187,6 +191,21 @@ async function main() {
       return print({ version, ...result });
     }
     if (version !== values[0]) throw Error("版本不符，请先 get 核对最新内容");
+    if (action === "remove") {
+      if (!source || source === "latest" || !(await catalogRoot(dir)))
+        throw Error("请指定目录中的简历原件");
+      const { items, root } = await versions(dir);
+      if (!items.some((x) => x.sourceFile === path && x.version === version))
+        throw Error("仅可归档目录中的简历原件");
+      const archive = join(root, "历史归档", randomUUID());
+      await mkdir(archive, { recursive: true });
+      const dest = join(archive, basename(path));
+      if ((await readFile(path, "utf8")) !== raw)
+        throw Error("文件已更改，请重新读取");
+      await rename(path, dest);
+      print({ archived: dest, remaining: (await versions(dir)).items.length });
+      return;
+    }
     const history = doc.history ?? [];
     if (action === "undo") {
       if (!history.length) throw Error("没有可恢复的历史");

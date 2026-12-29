@@ -13,7 +13,13 @@ import {
 import * as lib from "./library";
 import { pdfFolder } from "./destination";
 import { FolderOpen } from "lucide-react";
-import { syncFolder, synchronize, enableSync, stopSync } from "./sync";
+import {
+  catalogIds,
+  syncFolder,
+  synchronize,
+  enableSync,
+  stopSync,
+} from "./sync";
 export function Modal({ title, close, children, wide = false }) {
   useEffect(() => {
     const key = (e) => {
@@ -189,6 +195,7 @@ export function Library({ data, close, manage, commit, naming }) {
   const [folder, setFolder] = useState(null);
   const [paused, pause] = useState(false);
   const [pending, setPending] = useState(false);
+  const [ids, setIds] = useState(null);
   const [docs, set] = useState([]),
     [tab, choose] = useState("简历"),
     [error, fail] = useState("");
@@ -206,6 +213,7 @@ export function Library({ data, close, manage, commit, naming }) {
       fail("同步暂停 · " + e.message);
     }
     try {
+      setIds(await catalogIds());
       set(await lib.list());
     } catch {
       fail("读取本地简历失败，可先导出当前简历。");
@@ -217,8 +225,11 @@ export function Library({ data, close, manage, commit, naming }) {
       if (!document.hidden) reload();
     }
     document.addEventListener("visibilitychange", refreshOnReturn);
-    return () =>
+    window.addEventListener("focus", refreshOnReturn);
+    return () => {
+      window.removeEventListener("focus", refreshOnReturn);
       document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
   }, []);
   async function linkDirectory(replace = false) {
     setPending(true);
@@ -235,7 +246,10 @@ export function Library({ data, close, manage, commit, naming }) {
       pause(false);
       fail(warning || "");
       if (latest && !warning) await manage(() => lib.openDoc(latest.id));
-      else set(await lib.list());
+      else {
+        setIds(await catalogIds());
+        set(await lib.list());
+      }
     } catch (e) {
       if (e.name !== "AbortError") fail("无法同步，请检查文件夹和访问权限。");
     } finally {
@@ -255,7 +269,13 @@ export function Library({ data, close, manage, commit, naming }) {
   const selected = docs.find((x) => x.id === current?.id);
   const home = tab === "简历",
     trash = tab === "回收站";
-  const items = docs.filter((d) => d.deleted === trash);
+  const other = tab === "其他版本";
+  const selectedIds = ids && new Set(ids);
+  const items = docs.filter((d) =>
+    trash
+      ? d.deleted
+      : !d.deleted && (!selectedIds || selectedIds.has(d.id) !== other),
+  );
   return (
     <Modal title="我的简历" close={close} wide>
       <div className="lib-actions">
@@ -329,6 +349,8 @@ export function Library({ data, close, manage, commit, naming }) {
                   try {
                     await stopSync();
                     setFolder(null);
+                    setIds(null);
+                    choose("简历");
                     pause(false);
                     fail("");
                     showMore(false);
@@ -344,15 +366,17 @@ export function Library({ data, close, manage, commit, naming }) {
         </div>
       )}
       <div className="lib-tabs">
-        {["简历", "历史版本", "回收站"].map((t) => (
-          <button key={t} aria-pressed={tab === t} onClick={() => choose(t)}>
-            {t}
-          </button>
-        ))}
+        {["简历", ...(ids ? ["其他版本"] : []), "历史版本", "回收站"].map(
+          (t) => (
+            <button key={t} aria-pressed={tab === t} onClick={() => choose(t)}>
+              {t}
+            </button>
+          ),
+        )}
       </div>
       <div className="lib-scroll">
         {error && <p className="danger">{error}</p>}
-        {home || trash ? (
+        {home || trash || other ? (
           <div className="cards">
             {items.map((d) => (
               <div
@@ -506,9 +530,11 @@ export function Library({ data, close, manage, commit, naming }) {
       </div>
       <footer>
         <small>
-          {folder || current?.snapshot
-            ? "旧版编辑后自动另存，删除网页简历不影响本地文件。"
-            : "只保存在本机。全部备份含历史和回收站，导入会新建副本。"}
+          {ids
+            ? "简历按本地目录显示。网页草稿和旧快照在「其他版本」中。"
+            : folder || current?.snapshot
+              ? "旧版编辑后自动另存，删除网页简历不影响本地文件。"
+              : "只保存在本机。全部备份含历史和回收站，导入会新建副本。"}
         </small>
         <i />
         <button onClick={naming}>命名设置</button>

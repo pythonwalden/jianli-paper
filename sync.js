@@ -1,5 +1,5 @@
 import { preference } from "./destination";
-import { addSnapshot, list } from "./library";
+import { addSnapshot, list, current } from "./library";
 export const syncFolder = (value) => preference("versionsFolder", value);
 const pattern = /^cli-(\d{13})-([0-9a-f-]{36})\.jianli\.json$/;
 const exclusive = (fn) =>
@@ -13,7 +13,12 @@ export async function enableSync(dir) {
     throw Error("未获得同步文件夹读写权限");
   await exclusive(() => syncFolder(dir));
 }
-export const stopSync = () => exclusive(() => syncFolder(null));
+export const catalogIds = () => preference("catalogIds");
+export const stopSync = () =>
+  exclusive(async () => {
+    await syncFolder(null);
+    await preference("catalogIds", null);
+  });
 async function authorized(dir) {
   if (
     dir.queryPermission &&
@@ -64,15 +69,40 @@ export function synchronize({ pullOnly = false } = {}) {
     await authorized(dir);
     const seen = new Set((await preference("seenSnapshots")) || []);
     const pending = [];
+    const present = new Set();
+    let index;
+
     for await (const [name, file] of dir.entries()) {
+      if (name === "catalog.jianli.json") index = file;
       const match = name.match(pattern);
+      if (match && file.kind === "file") present.add(match[2]);
       if (match && file.kind === "file" && !seen.has(match[2]))
         pending.push({ name, file, id: match[2], time: Number(match[1]) });
     }
+    let ids = null;
+    if (index) {
+      const file = await index.getFile();
+      if (file.size > 1024 * 1024) throw Error("目录清单过大");
+      const manifest = JSON.parse(await file.text());
+      if (
+        manifest.format !== "jianli-catalog-v1" ||
+        !Array.isArray(manifest.ids) ||
+        !manifest.ids.every(
+          (id) => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id),
+        )
+      )
+        throw Error("目录清单无效");
+      ids = manifest.ids
+        .filter((id) => present.has(id))
+        .map((id) => "snapshot-" + id);
+    }
+    const previous = await catalogIds();
+    const selected = ids && new Set(ids);
     pending.sort((a, b) => a.time - b.time || a.name.localeCompare(b.name));
     let latest,
       skipped = 0;
     for (const item of pending) {
+      if (selected && !selected.has("snapshot-" + item.id)) continue;
       try {
         const file = await item.file.getFile();
         if (file.size > 100 * 1024 * 1024) throw Error();
@@ -94,6 +124,23 @@ export function synchronize({ pullOnly = false } = {}) {
       }
     }
     if (pending.length) await preference("seenSnapshots", [...seen]);
+    if (!skipped) {
+      if (JSON.stringify(previous) !== JSON.stringify(ids))
+        await preference("catalogIds", ids);
+      if (selected && !latest) {
+        const active = current();
+        if (
+          !previous ||
+          (active?.snapshot &&
+            previous.includes(active.id) &&
+            !selected.has(active.id))
+        ) {
+          latest = (await list()).find(
+            (doc) => !doc.deleted && selected.has(doc.id),
+          );
+        }
+      }
+    }
     let failed = 0;
     for (const doc of pullOnly ? [] : await list()) {
       try {

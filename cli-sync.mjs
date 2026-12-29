@@ -7,7 +7,8 @@ import {
   readdir,
 } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { randomUUID } from "node:crypto";
+import { validate } from "./library.js";
+import { createHash, randomUUID } from "node:crypto";
 
 const settings = (dir) => join(dir, "sync.json");
 export async function configure(dir, target) {
@@ -54,8 +55,7 @@ export async function publish(folder, data, version, action) {
   }
   return path;
 }
-export async function versions(dir) {
-  const folder = await syncPath(dir);
+async function scan(folder) {
   if (!folder) throw Error("请先使用 sync 指定同步文件夹");
   const items = [];
   for (const entry of await readdir(folder, { withFileTypes: true })) {
@@ -74,10 +74,102 @@ export async function versions(dir) {
         title: x.documents[0].data.title,
         time: x.snapshot?.time ?? x.time,
         version: x.snapshot?.version,
+        id: x.snapshot?.id,
       });
     } catch {
       items.push({ path, error: "无法读取" });
     }
   }
   return { folder, items: items.sort((a, b) => (b.time || 0) - (a.time || 0)) };
+}
+
+export const versionOf = (raw, i) =>
+  createHash("sha256")
+    .update(raw)
+    .update(":" + i)
+    .digest("hex")
+    .slice(0, 20);
+
+export async function catalogRoot(dir) {
+  try {
+    return JSON.parse(await readFile(settings(dir), "utf8")).root;
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+}
+async function atomic(path, value) {
+  const tmp = path + "." + randomUUID() + ".tmp";
+  try {
+    await writeFile(tmp, JSON.stringify(value), { flag: "wx", mode: 0o600 });
+    await rename(tmp, path);
+  } finally {
+    await unlink(tmp).catch(() => {});
+  }
+}
+// Only IDs cross into the browser. No source paths or resume content in the index.
+export async function versions(dir, target) {
+  const folder = await syncPath(dir);
+  if (!folder) throw Error("请先使用 sync 指定同步文件夹");
+  const root = target ? resolve(target) : await catalogRoot(dir);
+  if (!root) return scan(folder);
+  const lock = join(folder, "catalog.lock");
+  await writeFile(lock, "", { flag: "wx", mode: 0o600 });
+  try {
+    const { items } = await scan(folder);
+    const selected = [],
+      used = new Set();
+    const entries = await readdir(root, { withFileTypes: true });
+    for (const e of entries) {
+      if (
+        !e.isFile() ||
+        !e.name.toLowerCase().endsWith(".json") ||
+        e.name.endsWith(".jianli.json")
+      )
+        continue;
+      const source = join(root, e.name);
+      const raw = await readFile(source, "utf8");
+      const x = JSON.parse(raw.replace(/^\uFEFF/, ""));
+      if (x.format !== "jianli-paper" && !(x.person && x.sections)) continue;
+      const docs = x.documents ?? [{ data: x }];
+      if (docs.length !== 1 || docs[0].deleted) continue;
+      const data = validate(docs[0].data);
+      const version = versionOf(raw, 0);
+      let item = items.find(
+        (i) => i.source === "cli" && i.version === version && !used.has(i.id),
+      );
+      if (!item) {
+        const path = await publish(folder, data, version, "catalog");
+        const { snapshot } = JSON.parse(await readFile(path, "utf8"));
+        item = {
+          path,
+          source: "cli",
+          title: data.title,
+          time: snapshot.time,
+          version,
+          id: snapshot.id,
+        };
+      }
+      used.add(item.id);
+      selected.push({ ...item, sourceFile: source });
+    }
+    selected.sort((a, b) => b.time - a.time);
+    const index = join(folder, "catalog.jianli.json");
+    const value = {
+      format: "jianli-catalog-v1",
+      ids: selected.map((i) => i.id),
+    };
+    const prev = await readFile(index, "utf8").catch((e) => {
+      if (e.code !== "ENOENT") throw e;
+    });
+    if (prev !== JSON.stringify(value)) await atomic(index, value);
+    if (target) await atomic(settings(dir), { folder, root });
+    return {
+      folder,
+      root,
+      items: selected,
+      drafts: items.filter((i) => i.source === "web"),
+    };
+  } finally {
+    await unlink(lock);
+  }
 }

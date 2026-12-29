@@ -2,7 +2,7 @@
 
 [在线编辑](https://huangzhenyang.cn/resume/) · [源码](https://github.com/pythonwalden/jianli-paper)
 
-三套排版预设，支持中英文粗体、智能分页和 PDF 导出。可用简页 CLI 编辑，开启同步后在网页查看历史版本。无需注册。
+三套排版预设，支持中英文粗体、智能分页和 PDF 导出。可用简页 CLI 编辑，按本地目录同步简历，旧版本单独保留。无需注册。
 
 ![简页编辑器，左侧管理模块，中间预览 A4 简历，右侧调整样式](preview.png)
 
