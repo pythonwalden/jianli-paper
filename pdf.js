@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { supported } from "./text";
+import { prepareWordmark } from "./wordmark";
 let font;
 async function asset() {
   const cache = await window.caches?.open("jianli-font-v1").catch(() => null);
@@ -48,7 +49,17 @@ export async function download(name, file) {
   doc.addFileToVFS("sc.ttf", font);
   doc.addFont("sc.ttf", "SC", "normal");
   const el = document.querySelector(".measure");
-  await Promise.all([...el.querySelectorAll("img")].map((i) => i.decode()));
+  await Promise.all(
+    [...el.querySelectorAll("img")].map(async (img) => {
+      if (!img.complete)
+        await new Promise((resolve, reject) => {
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", reject, { once: true });
+        });
+      if (img.naturalWidth) prepareWordmark(img);
+      await img.decode();
+    }),
+  );
   const origin = el.getBoundingClientRect(),
     pad = (794 - origin.width) / 2;
   const ratio = doc.internal.pageSize.getWidth() / 794;
@@ -70,10 +81,6 @@ export async function download(name, file) {
   function paint(node) {
     if (node.nodeType === 1) {
       let [x, y, w, h] = position(node.getBoundingClientRect());
-      if (node.classList.contains("reverse-mark")) {
-        doc.setFillColor(34, 54, 76);
-        doc.roundedRect(x, y, w, h, 2, 2, "F");
-      }
       if (node.tagName === "A") {
         for (const r of node.getClientRects()) {
           const [ax, ay, aw, ah] = position(r);

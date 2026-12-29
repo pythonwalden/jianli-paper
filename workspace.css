@@ -498,11 +498,10 @@ nav .brand svg:last-child {
     }
   }
 }
-.school.reverse-mark {
-  background: #22364c;
-  padding: 6px 9px;
-  border-radius: 4px;
-  width: fit-content;
-  align-self: flex-start;
-  print-color-adjust: exact;
+/* Reverse wordmarks are prepared against white before display. */
+.school .wordmark[data-reverse]:not([src^="data:"]) {
+  visibility: hidden;
+}
+.school .wordmark {
+  background: white;
 }

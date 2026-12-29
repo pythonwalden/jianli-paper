@@ -20,6 +20,34 @@ try {
     Object.values(marks).map((m) => m.file),
   );
   await click("基本信息");
+  await p.locator(".picker input").fill("西南交通大学");
+  await click("保存");
+  const builtIn = p.locator('article .wordmark[src^="data:"]').first();
+  await builtIn.waitFor();
+  assert(
+    await builtIn.evaluate(async (img) => {
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const bytes = ctx.getImageData(0, 0, c.width, c.height).data;
+      let ink = 0,
+        clear = 0;
+      for (let i = 0; i < bytes.length; i += 4) {
+        if (bytes[i + 3] === 0) clear++;
+        if (bytes[i + 3] > 150 && bytes[i] < 90) ink++;
+      }
+      return (
+        ink > bytes.length * 0.01 &&
+        clear > bytes.length * 0.1 &&
+        getComputedStyle(img.parentElement).backgroundColor ===
+          "rgba(0, 0, 0, 0)"
+      );
+    }),
+  );
+  await click("基本信息");
   await p.locator(".picker input").fill("北京大学");
   await click("保存");
   assert.equal(
