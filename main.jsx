@@ -63,9 +63,10 @@ const colors = [
   "#bc5480",
   "#333740",
 ];
-import { Audit, optimize } from "./Audit";
-import { Library, Naming } from "./Documents.jsx";
-import { Sparkles, FileCheck2, Settings2 } from "lucide-react";
+import { applyChanges, pair, listen } from "./bridge";
+import { Audit, audit, optimize } from "./Audit";
+import { Library, Naming, Modal } from "./Documents.jsx";
+import { Terminal, Sparkles, FileCheck2, Settings2 } from "lucide-react";
 import * as library from "./library";
 import { missing } from "./text";
 function App({ record }) {
@@ -76,7 +77,10 @@ function App({ record }) {
   async function enableCalibri() {
     const face = await localCalibri(true);
     setCalibri(face);
-    if (!face) alert("无法读取本机 Calibri。请检查字体安装和浏览器的本地字体权限。PDF 将使用字宽兼容的 Carlito。");
+    if (!face)
+      alert(
+        "无法读取本机 Calibri。请检查字体安装和浏览器的本地字体权限。PDF 将使用字宽兼容的 Carlito。",
+      );
   }
   const [data, set] = useState(record?.data || demo),
     [usage, setUsage] = useState(0),
@@ -94,7 +98,21 @@ function App({ record }) {
     revision = useRef(0),
     lastEdit = useRef({}),
     lock = useRef(false);
+  const [link, connect] = useState(null);
+  const command = useRef(null);
+  useEffect(() => {
+    if (!link) return;
+    return listen(
+      link,
+      (r, dir) => command.current(r, dir),
+      (e) => {
+        connect(null);
+        notify("Codex 已断开 · " + e.message);
+      },
+    );
+  }, [link]);
   function switchDoc(doc) {
+    connect(null);
     past.current = [];
     future.current = [];
     lastEdit.current = {};
@@ -289,6 +307,63 @@ function App({ record }) {
     }
     edit(null);
   }
+  command.current = async (r, dir) => {
+    const doc = library.current();
+    if (!link || link.session !== r.session || doc?.id !== link.id)
+      throw Error("连接已失效");
+    if (
+      busy ||
+      saved !== "ok" ||
+      editor !== null ||
+      panel ||
+      lock.current ||
+      document.activeElement?.matches("input,textarea,[contenteditable=true]")
+    )
+      throw Error("页面正在编辑或保存，请完成操作后重试");
+    const version = link.session + ":" + doc.rev;
+    if (r.action === "get") {
+      const { photo, wordmark, ...person } = data.person;
+      return {
+        version,
+        data: { ...data, person },
+        hasPhoto: !!photo,
+        hasWordmark: !!wordmark,
+      };
+    }
+    if (r.action === "check")
+      return { version, pages: count, issues: audit(data, count) };
+    wait(true);
+    try {
+      if (r.action === "pdf") {
+        const { download } = await import("./pdf");
+        await download(
+          library.filename(data),
+          await dir.getFileHandle(r.id + ".pdf", { create: true }),
+          calibri,
+        );
+        return {
+          version,
+          pages: count,
+          missing: missing(document.querySelector(".measure").textContent),
+        };
+      }
+      if (!["patch", "set"].includes(r.action)) throw Error("未知命令");
+      if (r.version !== version) throw Error("版本不符，请重新 get 后核对修改");
+      const next = applyChanges(data, r.changes);
+      const result = await library.persist(next, false, true);
+      past.current = [...past.current.slice(-49), data];
+      future.current = [];
+      lastEdit.current = {};
+      set(next);
+      notify("Codex 已更新简历，可撤销");
+      return {
+        version: link.session + ":" + result.doc.rev,
+        updated: Object.keys(r.changes),
+      };
+    } finally {
+      wait(false);
+    }
+  };
   async function pdf(choose = false) {
     let file;
     wait(true);
@@ -492,7 +567,9 @@ function App({ record }) {
               panelTo("library");
             }}
           >
-            <span>我的简历 <ChevronDown /></span>
+            <span>
+              我的简历 <ChevronDown />
+            </span>
             <Flight />
           </button>
           <h2>
@@ -574,6 +651,18 @@ function App({ record }) {
           >
             <Settings2 />
             命名与下载
+          </button>
+          <button
+            className={link ? "blank connected" : "blank"}
+            disabled={!link && saved !== "ok"}
+            onClick={() => {
+              open("");
+              if (link) connect(null);
+              else panelTo("codex");
+            }}
+          >
+            <Terminal />
+            {link ? "断开 Codex" : "连接 Codex"}
           </button>
           <div className="tip">
             <SquareDashedMousePointer />
@@ -688,11 +777,16 @@ function App({ record }) {
                   if (e.pointerType === "mouse") tryColor(c);
                 }}
                 onPointerLeave={() => tryColor(null)}
-                onFocus={(e) => {if(e.target.matches(":focus-visible")) tryColor(c)}}
+                onFocus={(e) => {
+                  if (e.target.matches(":focus-visible")) tryColor(c);
+                }}
                 onBlur={() => tryColor(null)}
                 aria-pressed={!theme && c === st.color}
                 style={{ background: c, color: c }}
-                onClick={() => { tryColor(null); update({ theme: null, color: c }); }}
+                onClick={() => {
+                  tryColor(null);
+                  update({ theme: null, color: c });
+                }}
               >
                 {!theme && st.color === c && <Check />}
               </button>
@@ -715,12 +809,18 @@ function App({ record }) {
           <h4>字体大小</h4>
           <div className="typefaces">
             中文 · 思源宋体　西文 · Calibri
-            {calibri ? <div>PDF 已启用本机 Calibri</div> : <>
-              <div>PDF 默认使用兼容字体 Carlito</div>
-              {window.queryLocalFonts && (
-                <button onClick={enableCalibri}>允许 PDF 使用本机 Calibri</button>
-              )}
-            </>}
+            {calibri ? (
+              <div>PDF 已启用本机 Calibri</div>
+            ) : (
+              <>
+                <div>PDF 默认使用兼容字体 Carlito</div>
+                {window.queryLocalFonts && (
+                  <button onClick={enableCalibri}>
+                    允许 PDF 使用本机 Calibri
+                  </button>
+                )}
+              </>
+            )}
           </div>
           {slider("姓名", "nameSize", 21, 40, 1, " px")}
           {slider("模块标题", "heading", 14, 24, 1, " px")}
@@ -732,6 +832,49 @@ function App({ record }) {
           {slider("页面边距", "pad", 18, 60, 1, " px")}
         </aside>
       </main>
+      {panel === "codex" && (
+        <Modal title="连接 Codex" close={() => panelTo("")}>
+          <div className="fields bridge-guide">
+            <p>
+              在简页项目目录运行 <code>node cli.mjs init</code>
+              ，再选择命令创建的专用文件夹。
+            </p>
+            <p>
+              连接后，能访问该目录的本机程序可以读取、修改和导出当前简历。请使用私有、不同步的文件夹。文件仅在本机交换。
+            </p>
+            <p>点击「断开 Codex」、切换简历或刷新页面即可断开。</p>
+            <a
+              className="repo"
+              href="https://github.com/pythonwalden/jianli-paper/blob/main/CLI.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              查看命令和使用示例 ↗
+            </a>
+          </div>
+          <footer>
+            <button className="outline" onClick={() => panelTo("")}>
+              取消
+            </button>
+            <button
+              className="primary"
+              onClick={async () => {
+                try {
+                  const id = library.current().id;
+                  const channel = await pair();
+                  connect({ ...channel, id });
+                  panelTo("");
+                  notify("已连接 Codex · " + channel.dir.name);
+                } catch (e) {
+                  if (e.name !== "AbortError") notify(e.message);
+                }
+              }}
+            >
+              选择专用文件夹
+            </button>
+          </footer>
+        </Modal>
+      )}
       {panel === "audit" && (
         <Audit
           data={data}

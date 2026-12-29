@@ -1,4 +1,4 @@
-import { demo, style, section } from "./sample";
+import { demo, style, section } from "./sample.js";
 export const blank = () => ({
   title: "我的简历",
   person: { name: "姓名", info: "", photo: "", school: "" },
@@ -142,13 +142,17 @@ export async function recycle(doc, mode) {
   return active;
 }
 // Compare revisions and write inside the same transaction, including across tabs.
-export async function persist(data, merge = false) {
+export async function persist(data, merge = false, strict = false) {
   const prev = active;
   const result = await tx((s, done) => {
     let req = s.get(prev.id);
     req.onsuccess = () => {
       const x = req.result;
       if (!x || x.deleted || x.rev !== prev.rev) {
+        if (strict) {
+          done({ stale: true });
+          return;
+        }
         const copy = make({
           ...data,
           title: (data.title || "简历") + " · 冲突副本",
@@ -166,11 +170,12 @@ export async function persist(data, merge = false) {
       done({ doc });
     };
   });
+  if (result.stale) throw Error("另一窗口已更新简历，请刷新后重新连接");
   focus(result.doc);
   return result;
 }
 const color = /^#[\da-f]{6}$/i;
-function validate(x) {
+export function validate(x) {
   const fail = () => {
     throw Error("简历格式无效，请使用简页导出的 JSON 文件");
   };
@@ -281,12 +286,10 @@ export async function importFile(file) {
     throw Error("无效的备份");
   const docs = entries.map((x) => ({
     ...make(validate(x.data), !!x.deleted),
-    history: (x.history || [])
-      .slice(0, 20)
-      .map((h) => ({
-        time: Number(h.time) || Date.now(),
-        data: validate(h.data),
-      })),
+    history: (x.history || []).slice(0, 20).map((h) => ({
+      time: Number(h.time) || Date.now(),
+      data: validate(h.data),
+    })),
   }));
   const sources = new Set(
     docs

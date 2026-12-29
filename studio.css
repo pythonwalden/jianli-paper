@@ -448,3 +448,30 @@
     transform: translateY(-1px);
   }
 }
+
+.bridge-guide {
+  line-height: 1.8;
+}
+.bridge-guide code {
+  background: #eef3ff;
+  padding: 3px 6px;
+  border-radius: 5px;
+  user-select: all;
+}
+.bridge-guide .repo {
+  justify-content: flex-start;
+  padding-top: 0;
+  color: var(--accent);
+}
+.blank.connected {
+  color: #285884;
+  background: #edf4ff;
+}
+.blank.connected:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #25826d;
+  margin-left: auto;
+}
