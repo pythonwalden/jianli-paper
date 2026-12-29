@@ -44,7 +44,7 @@ function Content({ data, edit }) {
   let { person: p, sections } = data;
   function block(index, content) {
     return (
-      <section key={index} onClick={() => edit?.(index)}>
+      <section data-block={index} key={index} onClick={() => edit?.(index)}>
         {edit && (
           <button className="edit">
             <Pencil size={14} />

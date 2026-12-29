@@ -37,6 +37,8 @@ import Editor from "./Editor";
 import { demo, style, section } from "./sample";
 import "./style.css";
 import "./workspace.css";
+import "./studio.css";
+import { Portrait, Flight, useOutline } from "./Studio";
 import ThemePicker from "./ThemePicker";
 import { palette, resolveTheme } from "./themes";
 const icons = {
@@ -63,7 +65,7 @@ const colors = [
 ];
 import { Audit, optimize } from "./Audit";
 import { Library, Naming } from "./Documents.jsx";
-import { FolderOpen as Files, FileCheck2, Settings2 } from "lucide-react";
+import { Sparkles, FileCheck2, Settings2 } from "lucide-react";
 import * as library from "./library";
 import { missing } from "./text";
 function App({ record }) {
@@ -340,6 +342,12 @@ function App({ record }) {
     }
   }
   const z = Math.min(1, width / W) * zoom;
+  useOutline(canvas, data, count, z, preview, drawer);
+  function tryColor(color) {
+    const area = canvas.current;
+    area.classList.toggle("try-color", !!color);
+    area.style.setProperty("--trial", color || "");
+  }
   function slider(label, k, min, max, step, unit) {
     return (
       <div className="slider">
@@ -398,6 +406,7 @@ function App({ record }) {
         </div>
       )}
       <nav inert={busy || panel !== "" || editor !== null}>
+        <Portrait />
         <button
           disabled={saved === "saving"}
           className="brand"
@@ -405,16 +414,6 @@ function App({ record }) {
           aria-label="打开简历库"
           onClick={() => panelTo("library")}
         >
-          <svg className="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
-            <rect width="36" height="36" rx="10" fill="var(--accent)" />
-            <path d="M9 7h13l5 5v17H9z" fill="white" />
-            <path d="M21 7v6h6" fill="var(--accent)" opacity=".4" />
-            <path
-              d="M13 17h10m-10 4h10m-10 4h5"
-              stroke="var(--accent)"
-              strokeWidth="2"
-            />
-          </svg>
           <span>简页</span>
           <ChevronDown size={14} />
         </button>
@@ -493,16 +492,14 @@ function App({ record }) {
               panelTo("library");
             }}
           >
-            <Files />
-            我的简历
-            <i />
-            <ChevronDown />
+            <span>我的简历 <ChevronDown /></span>
+            <Flight />
           </button>
           <h2>
             <Layers />
             简历模块
           </h2>
-          <button className="basic" onClick={() => start(-1)}>
+          <button className="basic" data-row="-1" onClick={() => start(-1)}>
             <UserRound />
             基本信息
             <Pencil size={15} />
@@ -512,6 +509,7 @@ function App({ record }) {
             return (
               <div
                 key={i}
+                data-row={i}
                 className={"module " + (s.hidden ? "muted" : "")}
                 draggable
                 onDragStart={() => (drag.current = i)}
@@ -615,7 +613,7 @@ function App({ record }) {
               aria-label={data.beforeFit ? "恢复排版" : "一页优化"}
               onClick={fit}
             >
-              <Scan />
+              <Sparkles />
               <span>{data.beforeFit ? "恢复排版" : "一页优化"}</span>
             </button>
             <button
@@ -686,9 +684,15 @@ function App({ record }) {
               <button
                 key={c}
                 title={c}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") tryColor(c);
+                }}
+                onPointerLeave={() => tryColor(null)}
+                onFocus={(e) => {if(e.target.matches(":focus-visible")) tryColor(c)}}
+                onBlur={() => tryColor(null)}
                 aria-pressed={!theme && c === st.color}
                 style={{ background: c, color: c }}
-                onClick={() => update({ theme: null, color: c })}
+                onClick={() => { tryColor(null); update({ theme: null, color: c }); }}
               >
                 {!theme && st.color === c && <Check />}
               </button>

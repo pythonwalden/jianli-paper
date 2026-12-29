@@ -2,9 +2,15 @@
 
 [在线编辑](https://huangzhenyang.cn/resume/) · [源码](https://github.com/pythonwalden/jianli-paper)
 
-分岗位管理多份简历，支持简历检查、一页优化、白底校名横标和带链接的 PDF 导出。中文使用思源宋体，英文和数字优先使用 Calibri。无需注册。
+分岗位管理多份简历，模块与纸面联动，悬停即可预览配色。支持简历检查、一页优化和带链接的 PDF 导出。无需注册。
 
 ![简页编辑器，左侧管理模块，中间预览 A4 简历，右侧调整样式](preview.png)
+
+## 编辑器交互
+
+- 鼠标移到左栏模块时，纸面标出对应内容。滚动简历时，左栏跟随当前段落。点击模块或纸面都可以编辑。
+- 在右栏圆形色块上悬停或用 Tab 聚焦可以试色，点击才会保存。试色不影响 PDF。
+- 点击左上角头像可点亮星星。跟随系统的减少动态效果设置，头像、星星和高亮都不会出现在导出的简历里。
 
 ## 我的简历
 
@@ -43,10 +49,10 @@ npm ci
 npm run dev -- --port 5187
 ```
 
-执行 `npm test` 自动构建、启动本地预览并用 Chrome 运行五组测试，涵盖素材与配色、简历库、备份、跨窗口冲突、排版、PDF 导出、手机菜单及异常处理。截图和 PDF 写入已忽略的 tmp 目录。执行 `npm run build` 后，将 dist 内容部署到静态网站目录，访问路径以 / 结尾。
+执行 `npm test` 自动构建、启动本地预览并用 Chrome 运行六组测试，涵盖交互与动态效果、素材与配色、简历库、备份、跨窗口冲突、排版、PDF 导出、手机菜单及异常处理。截图和 PDF 写入已忽略的 tmp 目录。执行 `npm run build` 后，将 dist 内容部署到静态网站目录，访问路径以 / 结尾。
 
 ## 来源与许可
 
-- 应用代码采用 [MIT](LICENSE)。示例为虚构求职资料，照片由 AI 生成。
+- 应用代码采用 [MIT](LICENSE)。编辑器头像来自[作者主页](https://huangzhenyang.cn/)，自行发布时可替换 `public/walden.jpg`。示例为虚构求职资料，照片由 AI 生成。
 - 院校和校徽素材整理自 [中国高校全景](https://github.com/Magicdover/China-Universities-2026)，保留[原许可](public/badges/LICENSE.txt)。校徽和校名横标权利归各高校，供教育经历识别使用。中国矿业大学（北京）和华北电力大学（保定）分别复用对应学校图标。学校标签可自行修订，参考[教育部名单](https://www.moe.gov.cn/srcsite/A22/s7065/200512/t20051223_82762.html)。
 - PDF 中文嵌入 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 宋体常规字重子集，遵循 [SIL OFL](public/OFL.txt)。无本地字体权限或缺少 Calibri 时，PDF 使用与 Calibri 字宽兼容的 [Carlito](https://github.com/googlefonts/carlito)，遵循 [SIL OFL](public/OFL-Carlito.txt)。网页未安装 Calibri 时也使用 Carlito。
