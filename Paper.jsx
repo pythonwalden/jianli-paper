@@ -1,10 +1,27 @@
 import React, { useLayoutEffect, useState, useRef } from "react";
 import { Pencil } from "lucide-react";
-import schools from "./schools.json";
+import schools from "./schools.json" with { type: "json" };
 export const W = 794,
   H = 1123;
 export const badge = (name) =>
   schools[name] ? "badges/" + schools[name].id + ".png" : "";
+import wordmarks from "./wordmarks.json" with { type: "json" };
+export function Wordmark({ person }) {
+  const name = person.school;
+  const school = schools[name];
+  const path = wordmarks[name]?.file;
+  const original = person.wordmark || (path && "wordmarks/" + path);
+  if (!original && !school) return null;
+  return (
+    <div className="school">
+      <img
+        className={original ? "wordmark" : "crest"}
+        src={original || badge(name)}
+        alt={name || "校名横标"}
+      />
+    </div>
+  );
+}
 function Rich({ text }) {
   return text
     .split(/(\*\*[^*]+\*\*)/g)
@@ -35,12 +52,7 @@ function Content({ data, edit }) {
             <strong>{p.name}</strong>
             <div>{p.info}</div>
           </div>
-          {badge(p.school) && (
-            <div className="school">
-              <img src={badge(p.school)} />
-              <b>{p.school}</b>
-            </div>
-          )}
+          <Wordmark person={p} />
         </div>,
       )}
       {sections.map(

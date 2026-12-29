@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",
-    "test": "node smoke.mjs"
+    "test": "node smoke.mjs && node theme-test.mjs && node save-test.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",

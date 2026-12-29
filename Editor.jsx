@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { X, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { section, row } from "./sample";
-import schools from "./schools.json";
-import { badge } from "./Paper";
+import schools from "./schools.json" with { type: "json" };
+import { badge, Wordmark } from "./Paper";
 export const choices = {
   edu: "教育经历",
   text: "个人总结",
@@ -62,11 +62,14 @@ export default function Editor({ initial, index, close, save }) {
     const value = i === null ? s.school : s.items[i].title;
     const select = (text) =>
       i === null
-        ? change({ school: text })
+        ? change({
+            school: text,
+            wordmark: text === s.school ? s.wordmark : undefined,
+          })
         : update(i, { title: text, tags: undefined });
     return (
       <label className="picker">
-        {i === null ? "页眉校徽（清空可隐藏）" : "学校名称"}
+        {i === null ? "页眉学校（清空可隐藏）" : "学校名称"}
         <input
           value={value}
           placeholder="搜索校名或简称"
@@ -165,7 +168,49 @@ export default function Editor({ initial, index, close, save }) {
                   {field("姓名", "name")}
                   {field("联系方式与求职意向（每行一组）", "info", 5)}
                   {school(null)}
-                  {badge(s.school) && <img width="48" src={badge(s.school)} />}
+                  <Wordmark person={s} />
+                  <div className="word-actions">
+                    <label className="outline">
+                      上传校名横标
+                      <input
+                        type="file"
+                        hidden
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={async (e) => {
+                          const file = e.target.files[0];
+                          if (!file) return;
+                          try {
+                            const im = await createImageBitmap(file);
+                            if (
+                              im.width < im.height ||
+                              im.width / im.height > 12
+                            )
+                              throw Error();
+                            const canvas = document.createElement("canvas"),
+                              k = Math.min(1, 1000 / im.width, 320 / im.height);
+                            canvas.width = Math.round(im.width * k);
+                            canvas.height = Math.round(im.height * k);
+                            canvas
+                              .getContext("2d")
+                              .drawImage(im, 0, 0, canvas.width, canvas.height);
+                            const wordmark = canvas.toDataURL("image/png");
+                            set((prev) => ({ ...prev, wordmark }));
+                          } catch {
+                            alert("请选择横向的 PNG、JPG 或 WebP 图片");
+                          }
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {s.wordmark && (
+                      <button onClick={() => change({ wordmark: undefined })}>
+                        移除上传图片
+                      </button>
+                    )}
+                  </div>
+                  <small>
+                    优先显示原版校名横标，未收录时只显示校徽。可上传带校徽的横向校名图片，保留原色。
+                  </small>
                 </>
               ) : (
                 <>

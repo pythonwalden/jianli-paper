@@ -15,6 +15,7 @@ import {
   Undo2,
   Redo2,
   Download,
+  FolderDown,
   Check,
   Plus,
   Minus,
@@ -34,6 +35,8 @@ import Paper, { W } from "./Paper";
 import Editor from "./Editor";
 import { demo, style, section } from "./sample";
 import "./style.css";
+import ThemePicker from "./ThemePicker";
+import { palette, resolveTheme } from "./themes";
 const icons = {
   edu: GraduationCap,
   text: FileText,
@@ -43,6 +46,7 @@ const icons = {
   award: Medal,
   campus: School,
 };
+
 const colors = [
   "#a52b35",
   "#cb6634",
@@ -78,6 +82,8 @@ function App() {
     future = useRef([]),
     drag = useRef();
   const { sections, style: st } = data;
+  const theme = resolveTheme(st);
+  const tones = theme ? palette(theme) : null;
   useEffect(() => {
     const obs = new ResizeObserver(([e]) => resize(e.contentRect.width));
     obs.observe(canvas.current);
@@ -146,13 +152,40 @@ function App() {
     }
     edit(null);
   }
-  async function pdf() {
+  async function pdf(choose = false) {
     wait(true);
     try {
-      await (await import("./pdf")).download(data.title);
+      const filename =
+        (data.title
+          .trim()
+          .replace(/\.pdf$/i, "")
+          .replace(/[<>:"/\\|?*]/g, "_") || "个人简历") + ".pdf";
+      let file;
+      if (choose) {
+        if (typeof window.showSaveFilePicker === "function") {
+          file = await window.showSaveFilePicker({
+            id: "resume-pdf",
+            suggestedName: filename,
+            types: [
+              {
+                description: "PDF 文档",
+                accept: { "application/pdf": [".pdf"] },
+              },
+            ],
+            excludeAcceptAllOption: true,
+          });
+        } else if (
+          !confirm(
+            "此浏览器不支持网页选择保存位置。可在浏览器下载设置中开启「每次下载前询问保存位置」。现在按浏览器设置下载吗？",
+          )
+        )
+          return;
+      }
+      await (await import("./pdf")).download(filename, file);
     } catch (e) {
+      if (e.name === "AbortError") return;
       console.error(e);
-      alert("PDF 导出失败，请检查网络与图片后重试");
+      alert("PDF 保存失败，请检查文件写入权限、网络和图片后重试");
     } finally {
       wait(false);
     }
@@ -180,10 +213,31 @@ function App() {
     );
   }
   return (
-    <>
+    <div
+      className={tones ? "themed" : "standard"}
+      style={
+        tones
+          ? {
+              "--accent": tones.ink,
+              "--band": tones.band,
+              "--tag": tones.tag,
+              "--stripe": tones.accent,
+            }
+          : undefined
+      }
+    >
       <nav>
         <div className="brand">
-          <img src="mark.svg" />
+          <svg className="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="var(--accent)" />
+            <path d="M9 7h13l5 5v17H9z" fill="white" />
+            <path d="M21 7v6h6" fill="var(--accent)" opacity=".4" />
+            <path
+              d="M13 17h10m-10 4h10m-10 4h5"
+              stroke="var(--accent)"
+              strokeWidth="2"
+            />
+          </svg>
           简页
         </div>
         <span className="sep" />
@@ -228,7 +282,17 @@ function App() {
           {preview ? <X /> : <Eye />}
           {preview ? "退出预览" : "预览"}
         </button>
-        <button className="primary" disabled={busy} onClick={pdf}>
+        <button
+          className="outline save-as"
+          title="另存为 PDF，选择保存位置"
+          aria-label="另存为 PDF"
+          disabled={busy}
+          onClick={() => pdf(true)}
+        >
+          <FolderDown />
+          <span>另存为</span>
+        </button>
+        <button className="primary" disabled={busy} onClick={() => pdf()}>
           <Download />
           {busy ? "生成中…" : "下载 PDF"}
         </button>
@@ -386,22 +450,30 @@ function App() {
           <h2>
             <SlidersHorizontal />
             样式设置
-            <button title="恢复默认样式" onClick={() => update(style)}>
+            <button
+              title="恢复默认样式"
+              onClick={() => update({ ...style, theme: null })}
+            >
               <RotateCcw />
               重置
             </button>
           </h2>
           <h4>主题颜色</h4>
+          <ThemePicker
+            active={theme}
+            school={data.person.school}
+            select={(item) => update({ theme: item.name, color: item.color })}
+          />
           <div className="swatches">
             {colors.map((c) => (
               <button
                 key={c}
                 title={c}
-                aria-pressed={c === st.color}
+                aria-pressed={!theme && c === st.color}
                 style={{ background: c, color: c }}
-                onClick={() => update({ color: c })}
+                onClick={() => update({ theme: null, color: c })}
               >
-                {st.color === c && <Check />}
+                {!theme && st.color === c && <Check />}
               </button>
             ))}
           </div>
@@ -410,7 +482,7 @@ function App() {
               aria-label="自定义颜色"
               type="color"
               value={st.color}
-              onChange={(e) => update({ color: e.target.value })}
+              onChange={(e) => update({ theme: null, color: e.target.value })}
             />
             自定义颜色
             <i />
@@ -436,7 +508,7 @@ function App() {
           save={save}
         />
       )}
-    </>
+    </div>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

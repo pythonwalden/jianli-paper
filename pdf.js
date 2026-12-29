@@ -9,7 +9,7 @@ async function loadFont() {
     str += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(str);
 }
-export async function download(name) {
+export async function download(name, file) {
   font ??= await loadFont();
   const doc = new jsPDF({
     unit: "pt",
@@ -47,21 +47,27 @@ export async function download(name) {
         c.width = node.naturalWidth;
         c.height = node.naturalHeight;
         c.getContext("2d").drawImage(node, 0, 0);
+        if (node.classList.contains("wordmark")) {
+          const scale = Math.min(w / c.width, h / c.height);
+          x += w - c.width * scale;
+          w = c.width * scale;
+          h = c.height * scale;
+        }
         doc.addImage(c.toDataURL(), "PNG", x, y, w, h);
         return;
       }
       if (node.matches("h3,.tag")) {
         const bar = node.matches("h3");
-        const rgb = getComputedStyle(node)
-          .color.match(/\d+/g)
-          .slice(0, 3)
-          .map(Number);
-        doc.setFillColor(
-          ...rgb.map((c) => Math.round(255 - (255 - c) * (bar ? 0.065 : 0.09))),
-        );
+        const css = getComputedStyle(node);
+        const channels = (value) => value.match(/\d+/g).slice(0, 3).map(Number);
+        const rgb = channels(css.color);
+        const bg = css.backgroundColor.startsWith("rgb")
+          ? channels(css.backgroundColor)
+          : rgb.map((c) => Math.round(255 - (255 - c) * 0.065));
+        doc.setFillColor(...bg);
         doc.rect(x, y, w, h, "F");
         if (bar) {
-          doc.setFillColor(...rgb);
+          doc.setFillColor(...channels(css.borderLeftColor));
           doc.rect(x, y, 4 * ratio, h, "F");
         }
       }
@@ -96,5 +102,17 @@ export async function download(name) {
     }
   }
   paint(el);
-  doc.save((name || "个人简历") + ".pdf");
+  if (!file) {
+    doc.save(name);
+    return;
+  }
+  const bytes = doc.output("blob");
+  const writer = await file.createWritable();
+  try {
+    await writer.write(bytes);
+    await writer.close();
+  } catch (err) {
+    await writer.abort().catch(() => {});
+    throw err;
+  }
 }
