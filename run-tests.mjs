@@ -7,9 +7,10 @@ const base = "http://127.0.0.1:" + server.httpServer.address().port + "/";
 try {
   for (const file of [
     "studio-test.mjs",
-    "bridge-test.mjs",
+    "cli-test.mjs",
     "smoke.mjs",
     "theme-test.mjs",
+    "folder-test.mjs",
     "save-test.mjs",
     "workflow-test.mjs",
     "edge-test.mjs",

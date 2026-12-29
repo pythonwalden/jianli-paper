@@ -19,10 +19,7 @@ function fallback(doc, ch, x, y, w, h, css) {
   c.height = Math.max(1, Math.ceil(h * scale));
   const ctx = c.getContext("2d");
   ctx.font =
-    css.fontWeight +
-    " " +
-    size * 0.75 * scale +
-    "px " + css.fontFamily;
+    css.fontWeight + " " + size * 0.75 * scale + "px " + css.fontFamily;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = css.color;
@@ -38,10 +35,15 @@ async function loadFont(source) {
     str += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(str);
 }
-export async function download(name, file, calibri) {
+export async function download(
+  name,
+  file,
+  calibri,
+  { returnBlob = false } = {},
+) {
   const [song, latin] = await Promise.all([
     font ?? loadFont("song.ttf"),
-    calibri ? loadFont(calibri) : carlito ?? loadFont("carlito.ttf"),
+    calibri ? loadFont(calibri) : (carlito ?? loadFont("carlito.ttf")),
   ]);
   font = song;
   if (!calibri) carlito = latin;
@@ -183,6 +185,7 @@ export async function download(name, file, calibri) {
     }
   }
   paint(el);
+  if (returnBlob) return doc.output("blob");
   if (!file) {
     doc.save(name);
     return;

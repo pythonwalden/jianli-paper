@@ -11,6 +11,8 @@ import {
   ArchiveRestore,
 } from "lucide-react";
 import * as lib from "./library";
+import { pdfFolder } from "./destination";
+import { FolderOpen } from "lucide-react";
 export function Modal({ title, close, children, wide = false }) {
   useEffect(() => {
     const key = (e) => {
@@ -39,6 +41,34 @@ export function Modal({ title, close, children, wide = false }) {
   );
 }
 export function Naming({ data, close, commit }) {
+  const supported = typeof window.showDirectoryPicker === "function";
+  const [folder, select] = useState(undefined);
+  const [changed, change] = useState(false);
+  const [error, fail] = useState("");
+  useEffect(() => {
+    if (supported)
+      pdfFolder()
+        .then(select)
+        .catch(() => {
+          select(null);
+          fail("读取保存位置失败，请重新选择文件夹。");
+        });
+  }, [supported]);
+  async function pick() {
+    try {
+      const dir = await window.showDirectoryPicker({
+        id: "resume-downloads",
+        mode: "readwrite",
+        ...(folder ? { startIn: folder } : {}),
+      });
+      select(dir);
+      change(true);
+      fail("");
+    } catch (e) {
+      if (e.name !== "AbortError")
+        fail("无法访问该文件夹，请选择可写入的普通文件夹。");
+    }
+  }
   const [cfg, set] = useState({
     title: data.title,
     pattern: data.pattern || "{简历名}",
@@ -56,6 +86,39 @@ export function Naming({ data, close, commit }) {
   return (
     <Modal title="命名与下载" close={close}>
       <div className="fields">
+        <div className="destination">
+          <b>PDF 默认保存位置</b>
+          <div>
+            <FolderOpen />
+            <span>{folder?.name || "浏览器默认下载位置"}</span>
+            {supported && (
+              <button disabled={folder === undefined} onClick={pick}>
+                {folder ? "更换文件夹" : "选择文件夹"}
+              </button>
+            )}
+            {folder && (
+              <button
+                onClick={() => {
+                  select(null);
+                  change(true);
+                  fail("");
+                }}
+              >
+                恢复默认
+              </button>
+            )}
+          </div>
+          <small>
+            {supported
+              ? "适用于本浏览器中的所有简历。重名文件自动编号，临时更换位置可用「另存为」。"
+              : "此浏览器不支持记住文件夹，可在浏览器下载设置中开启每次询问保存位置。"}
+          </small>
+          {error && (
+            <p role="alert" className="danger">
+              {error}
+            </p>
+          )}
+        </div>
         {Object.entries(fields).map(([k, v]) => (
           <label key={k}>
             {v}
@@ -95,8 +158,22 @@ export function Naming({ data, close, commit }) {
         <i />
         <button
           className="primary"
-          onClick={() => {
-            commit(cfg);
+          onClick={async () => {
+            if (changed) {
+              try {
+                await pdfFolder(folder);
+              } catch {
+                fail("未能记住文件夹，请检查浏览器的本地存储权限。");
+                return;
+              }
+            }
+            if (
+              Object.entries(cfg).some(
+                ([k, v]) =>
+                  v !== (data[k] ?? (k === "pattern" ? "{简历名}" : "")),
+              )
+            )
+              commit(cfg);
             close();
           }}
         >

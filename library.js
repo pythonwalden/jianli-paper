@@ -142,17 +142,13 @@ export async function recycle(doc, mode) {
   return active;
 }
 // Compare revisions and write inside the same transaction, including across tabs.
-export async function persist(data, merge = false, strict = false) {
+export async function persist(data, merge = false) {
   const prev = active;
   const result = await tx((s, done) => {
     let req = s.get(prev.id);
     req.onsuccess = () => {
       const x = req.result;
       if (!x || x.deleted || x.rev !== prev.rev) {
-        if (strict) {
-          done({ stale: true });
-          return;
-        }
         const copy = make({
           ...data,
           title: (data.title || "简历") + " · 冲突副本",
@@ -170,7 +166,6 @@ export async function persist(data, merge = false, strict = false) {
       done({ doc });
     };
   });
-  if (result.stale) throw Error("另一窗口已更新简历，请刷新后重新连接");
   focus(result.doc);
   return result;
 }
@@ -286,10 +281,12 @@ export async function importFile(file) {
     throw Error("无效的备份");
   const docs = entries.map((x) => ({
     ...make(validate(x.data), !!x.deleted),
-    history: (x.history || []).slice(0, 20).map((h) => ({
-      time: Number(h.time) || Date.now(),
-      data: validate(h.data),
-    })),
+    history: (x.history || [])
+      .slice(0, 20)
+      .map((h) => ({
+        time: Number(h.time) || Date.now(),
+        data: validate(h.data),
+      })),
   }));
   const sources = new Set(
     docs

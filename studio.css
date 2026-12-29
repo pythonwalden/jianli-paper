@@ -449,29 +449,38 @@
   }
 }
 
-.bridge-guide {
-  line-height: 1.8;
+.destination {
+  padding: 14px;
+  margin-bottom: 20px;
+  background: #f3f6ff;
+  border: 1px solid #dce5fa;
+  border-radius: 12px;
 }
-.bridge-guide code {
-  background: #eef3ff;
-  padding: 3px 6px;
-  border-radius: 5px;
-  user-select: all;
+.destination > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 7px 0;
+  font-size: 13px;
 }
-.bridge-guide .repo {
-  justify-content: flex-start;
-  padding-top: 0;
+.destination span {
+  flex: 1 1 110px;
+  overflow-wrap: anywhere;
+}
+.destination button {
   color: var(--accent);
+  background: white;
+  border: 1px solid #d9e3fa;
 }
-.blank.connected {
-  color: #285884;
-  background: #edf4ff;
+.destination small {
+  line-height: 1.7;
 }
-.blank.connected:after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #25826d;
-  margin-left: auto;
+.notice {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 450px) {
+  .destination span {
+    flex-basis: calc(100% - 26px);
+  }
 }

@@ -1,122 +1,176 @@
 #!/usr/bin/env node
-import {
-  mkdir,
-  readFile,
-  writeFile,
-  rename,
-  unlink,
-  copyFile,
-  constants,
-} from "node:fs/promises";
-import { resolve, join } from "node:path";
+import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
+import { resolve, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
-import { setTimeout as delay } from "node:timers/promises";
-const dir = resolve(
-  process.env.JIANLI_DIR ||
-    fileURLToPath(new URL("./jianli-local", import.meta.url)),
-);
-const file = (name) => join(dir, name);
-const [action, ...args] = process.argv.slice(2);
-const help = `node cli.mjs init                         创建连接目录
-node cli.mjs get                          读取当前简历和版本号
-node cli.mjs set 版本号 字段路径 值         修改一个字段
-node cli.mjs patch 版本号 文件.json         批量修改，文件名 - 从标准输入读取
-node cli.mjs check                        检查当前简历
-node cli.mjs pdf 路径.pdf                  导出到新文件`;
-const read = async (path) =>
-  JSON.parse((await readFile(path, "utf8")).replace(/^\uFEFF/, ""));
+import { randomUUID, createHash } from "node:crypto";
+import { blank, validate } from "./library.js";
+import { applyChanges } from "./changes.js";
+const args = process.argv.slice(2);
+function option(key) {
+  const i = args.indexOf(key);
+  if (i === -1) return;
+  if (!args[i + 1]) throw Error("缺少参数 " + key);
+  return args.splice(i, 2)[1];
+}
+const help = `node cli.mjs [--file 简历.json] [--index 0] 命令
+new                       创建一份空白简历，不覆盖已有文件
+list                      列出备份中的简历
+get                       读取内容与版本
+set 版本 字段路径 值         修改一项
+patch 版本 文件.json        批量修改（- 表示标准输入）
+undo 版本                  恢复上一版
+check                     检查内容和页数
+pdf 输出路径.pdf            新建 PDF，拒绝覆盖`;
+const parse = (text) => JSON.parse(text.replace(/^\uFEFF/, ""));
+const versionOf = (raw, i) =>
+  createHash("sha256")
+    .update(raw)
+    .update(":" + i)
+    .digest("hex")
+    .slice(0, 20);
+const print = (value) => console.log(JSON.stringify(value, null, 2));
+
 async function main() {
+  const dir =
+    process.env.JIANLI_DIR ||
+    fileURLToPath(new URL("./jianli-local", import.meta.url));
+  const path = resolve(option("--file") || join(dir, "resume.json"));
+  const indexArg = option("--index");
+  const [action, ...values] = args;
   if (!action || action === "help" || action === "--help")
     return console.log(help);
-  if (action === "init") {
-    await mkdir(dir, { recursive: true, mode: 0o700 });
-    try {
-      await writeFile(file("jianli.json"), '{"format":"jianli-cli-1"}', {
-        flag: "wx",
-        mode: 0o600,
-      });
-    } catch (e) {
-      if (e.code !== "EEXIST") throw e;
-    }
-    if ((await read(file("jianli.json"))).format !== "jianli-cli-1")
-      throw Error("请选择其他专用目录");
-    return console.log("请在简页中点击「连接 Codex」，选择 " + dir);
-  }
-  const arity = { get: 0, check: 0, pdf: 1, set: 3, patch: 2 };
-  if (!Object.hasOwn(arity, action) || arity[action] !== args.length)
-    throw Error(help);
-  let changes;
-  if (action === "set") {
-    const [, key, raw] = args;
-    const value =
-      /^style\.(?:size|heading|line|gap|pad|nameSize)$|^person\.scale$/.test(
-        key,
-      )
-        ? Number(raw)
-        : key.endsWith(".hidden")
-          ? JSON.parse(raw)
-          : raw;
-    changes = { [key]: value };
-  }
-  if (action === "patch") {
-    if (args[1] === "-") {
-      let input = "";
-      process.stdin.setEncoding("utf8");
-      for await (const chunk of process.stdin) input += chunk;
-      changes = JSON.parse(input.replace(/^\uFEFF/, ""));
-    } else changes = await read(args[1]);
-  }
-  if (action === "pdf" && !/\.pdf$/i.test(args[0]))
-    throw Error("请指定新 PDF 文件路径");
-  const { session } = await read(file("session.json")).catch(() => ({}));
-  if (!session)
-    throw Error("未连接，请运行 node cli.mjs init 并在网页选择专用目录");
-  const id = randomUUID(),
-    req = file("request.json"),
-    tmp = file(id + ".tmp"),
-    out = file(id + ".json"),
-    pdf = file(id + ".pdf");
-  const expires = Date.now() + 20000;
-  const command = {
-    id,
-    action,
-    session,
-    version: changes ? args[0] : undefined,
-    changes,
-    expires,
+  const arity = {
+    new: 0,
+    init: 0,
+    get: 0,
+    list: 0,
+    check: 0,
+    pdf: 1,
+    set: 3,
+    patch: 2,
+    undo: 1,
   };
-  const lock = file("cli.lock");
-  await writeFile(lock, id, { flag: "wx", mode: 0o600 }).catch((e) => {
-    if (e.code === "EEXIST") throw Error("另一条命令仍在执行");
-    throw e;
-  });
+  if (!Object.hasOwn(arity, action) || arity[action] !== values.length)
+    throw Error(help);
+  if (!/\.json$/i.test(path)) throw Error("请使用 JSON 文件");
+  const create = action === "new" || action === "init";
+  const editing = ["set", "patch", "undo"].includes(action);
+  if (create) await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+  const lock = path + ".lock",
+    temp = path + "." + randomUUID() + ".tmp";
+  if (editing) await writeFile(lock, "", { flag: "wx", mode: 0o600 });
   try {
-    await writeFile(tmp, JSON.stringify(command), { flag: "wx", mode: 0o600 });
-    await rename(tmp, req);
-    const deadline = expires + (action === "pdf" ? 90000 : 5000);
-    while (Date.now() < deadline) {
-      // getFileHandle(create:true) exposes an empty file until the writable closes.
-      const text = await readFile(out, "utf8").catch((e) => {
-        if (!["ENOENT", "EBUSY", "EPERM"].includes(e.code)) throw e;
-      });
-      const result = text && JSON.parse(text);
-      if (result) {
-        if (result.error) throw Error(result.error);
-        if (action === "pdf") {
-          await copyFile(pdf, args[0], constants.COPYFILE_EXCL);
-          result.path = resolve(args[0]);
-        }
-        return console.log(JSON.stringify(result, null, 2));
-      }
-      await delay(175);
+    if (create) {
+      const raw = JSON.stringify(
+        {
+          format: "jianli-paper",
+          version: 2,
+          documents: [{ data: blank(), history: [] }],
+        },
+        null,
+        2,
+      );
+      await writeFile(path, raw, { flag: "wx", mode: 0o600 });
+      return print({ path, version: versionOf(raw, 0) });
     }
-    throw Error(
-      "未收到响应，请检查连接和网页是否在前台，先 get 核对版本再重试",
-    );
+    const raw = await readFile(path, "utf8").catch((e) => {
+      if (e.code === "ENOENT")
+        throw Error("未找到 " + path + "，请用 new 新建或 --file 指定简页备份");
+      throw e;
+    });
+    const parsed = parse(raw);
+    const backup = Array.isArray(parsed.documents)
+      ? parsed
+      : {
+          format: "jianli-paper",
+          version: 2,
+          documents: [{ data: parsed, history: [] }],
+        };
+    const docs = backup.documents;
+    if (action === "list")
+      return print(
+        docs.map((d, index) => ({
+          index,
+          title: d.data.title,
+          deleted: !!d.deleted,
+        })),
+      );
+    if (indexArg === undefined && docs.length !== 1)
+      throw Error("请先 list，再用 --index 指定简历");
+    const index = Number(indexArg ?? 0);
+    const doc = docs[index];
+    if (!Number.isInteger(index) || !doc || doc.deleted)
+      throw Error("简历不存在或已移入回收站");
+    const data = validate(doc.data),
+      version = versionOf(raw, index);
+    if (action === "get") {
+      const { photo, wordmark, ...person } = data.person;
+      return print({
+        path,
+        index,
+        version,
+        data: { ...data, person },
+        hasPhoto: !!photo,
+        hasWordmark: !!wordmark,
+      });
+    }
+    if (action === "check" || action === "pdf") {
+      if (action === "pdf" && !/\.pdf$/i.test(values[0]))
+        throw Error("请指定新的 PDF 路径");
+      const { render } = await import("./cli-render.mjs");
+      const { bytes, ...result } = await render(data, action === "pdf");
+      if (bytes) {
+        const output = resolve(values[0]);
+        await writeFile(output, bytes, { flag: "wx", mode: 0o600 });
+        result.path = output;
+      }
+      return print({ version, ...result });
+    }
+    if (version !== values[0]) throw Error("版本不符，请先 get 核对最新内容");
+    const history = doc.history ?? [];
+    if (action === "undo") {
+      if (!history.length) throw Error("没有可恢复的历史");
+      doc.data = validate(history[0].data);
+      doc.history = history.slice(1);
+    } else {
+      let changes;
+      if (action === "set") {
+        const [, key, value] = values;
+        changes = {
+          [key]:
+            /^style\.(?:size|heading|line|gap|pad|nameSize)$|^person\.scale$/.test(
+              key,
+            )
+              ? Number(value)
+              : key.endsWith(".hidden")
+                ? JSON.parse(value)
+                : value,
+        };
+      } else if (values[1] === "-") {
+        let input = "";
+        process.stdin.setEncoding("utf8");
+        for await (const chunk of process.stdin) input += chunk;
+        changes = parse(input);
+      } else changes = parse(await readFile(values[1], "utf8"));
+      doc.data = applyChanges(data, changes);
+      doc.history = [{ time: doc.time || Date.now(), data }, ...history].slice(
+        0,
+        20,
+      );
+    }
+    doc.rev = (doc.rev || 0) + 1;
+    doc.time = Date.now();
+    const next = JSON.stringify(backup, null, 2);
+    await writeFile(temp, next, { flag: "wx", mode: 0o600 });
+    if ((await readFile(path, "utf8")) !== raw)
+      throw Error("文件已更改，请重新读取");
+    await rename(temp, path);
+    print({ path, index, version: versionOf(next, index) });
   } finally {
-    for (const path of [tmp, req, out, pdf, lock])
-      await unlink(path).catch(() => {});
+    if (editing) {
+      await unlink(temp).catch(() => {});
+      await unlink(lock);
+    }
   }
 }
 main().catch((e) => {
