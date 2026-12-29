@@ -36,6 +36,7 @@ import {
 import Paper, { W } from "./Paper";
 import Editor from "./Editor";
 import { demo, style, section } from "./sample";
+import "./sans.css";
 import "./style.css";
 import "./workspace.css";
 import "./studio.css";
@@ -806,7 +807,7 @@ function App({ record, syncMessage }) {
           <hr />
           <h4>字体大小</h4>
           <div className="typefaces">
-            中文 · 思源宋体　西文 · Calibri
+            中文 · 思源黑体　西文 · Calibri
             {calibri ? (
               <div>PDF 已启用本机 Calibri</div>
             ) : (

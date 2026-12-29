@@ -305,11 +305,6 @@ h2 button svg,
   unicode-range: U+0020-007E, U+00C0-017F;
   font-display: swap;
 }
-@font-face {
-  font-family: "Resume Song";
-  src: url("/song.woff2") format("woff2");
-  font-display: swap;
-}
 .typefaces {
   font-size: 12px;
   color: #536170;
@@ -324,7 +319,8 @@ h2 button svg,
 .pages {
   margin: auto;
   color: #171c22;
-  font-family: Calibri, "Resume Latin", "Resume Song", SimSun, "Songti SC", serif;
+  font-family:
+    Calibri, "Resume Latin", "Resume Sans", SimHei, "PingFang SC", sans-serif;
   overflow-wrap: anywhere;
 }
 .sheet {

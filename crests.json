@@ -1,0 +1,575 @@
+{
+  "tsinghua": [
+    "crests/tsinghua-94d145638cef.webp",
+    0
+  ],
+  "pku": [
+    "crests/pku-aeaef8d35fa4.webp",
+    1
+  ],
+  "ruc": [
+    "crests/ruc-3c28cb418465.webp",
+    2
+  ],
+  "buaa": [
+    "crests/buaa-c01497daa65d.webp",
+    3
+  ],
+  "bit": [
+    "crests/bit-8c7e46b8ffcc.webp",
+    4
+  ],
+  "cau": [
+    "crests/cau-0b8944370db1.webp",
+    5
+  ],
+  "bnu": [
+    "crests/bnu-fd49813182dc.webp",
+    6
+  ],
+  "minzu": [
+    "crests/minzu-0ace0af4d277.webp",
+    7
+  ],
+  "nankai": [
+    "crests/nankai-b91e7fcbb9d2.webp",
+    8
+  ],
+  "tju": [
+    "crests/tju-0659a52a9140.webp",
+    9
+  ],
+  "dlut": [
+    "crests/dlut-bb30a8c8dd2d.webp",
+    10
+  ],
+  "neu": [
+    "crests/neu-15cd31002ae1.webp",
+    11
+  ],
+  "jlu": [
+    "crests/jlu-a04046c23ff2.webp",
+    12
+  ],
+  "hit": [
+    "crests/hit-890fb4cc3c3b.webp",
+    13
+  ],
+  "fudan": [
+    "crests/fudan-bbdfae194621.webp",
+    14
+  ],
+  "sjtu": [
+    "crests/sjtu-2681565cdb56.webp",
+    15
+  ],
+  "tongji": [
+    "crests/tongji-bece9245112b.webp",
+    16
+  ],
+  "ecnu": [
+    "crests/ecnu-b4d68bfef744.webp",
+    17
+  ],
+  "nju": [
+    "crests/nju-67cd8917baea.webp",
+    18
+  ],
+  "seu": [
+    "crests/seu-16ddad00d8e7.webp",
+    19
+  ],
+  "zju": [
+    "crests/zju-2127dd5796eb.webp",
+    20
+  ],
+  "ustc": [
+    "crests/ustc-98f490f61b08.webp",
+    21
+  ],
+  "xmu": [
+    "crests/xmu-e46944f0b6c7.webp",
+    22
+  ],
+  "sdu": [
+    "crests/sdu-9e43f40fde3a.webp",
+    23
+  ],
+  "ouc": [
+    "crests/ouc-079e7d49e5f9.webp",
+    24
+  ],
+  "whu": [
+    "crests/whu-67c54b3a36b2.webp",
+    25
+  ],
+  "hust": [
+    "crests/hust-e931f73bc6a2.webp",
+    26
+  ],
+  "csu": [
+    "crests/csu-3d11e24b1fa8.webp",
+    27
+  ],
+  "hnu": [
+    "crests/hnu-70c9b3d4cb89.webp",
+    28
+  ],
+  "nudt": [
+    "crests/nudt-f2ee98e1f97b.webp",
+    29
+  ],
+  "sysu": [
+    "crests/sysu-464a04b982e7.webp",
+    30
+  ],
+  "scut": [
+    "crests/scut-ad0aed3094d4.webp",
+    31
+  ],
+  "scu": [
+    "crests/scu-644d35578126.webp",
+    32
+  ],
+  "uestc": [
+    "crests/uestc-05fff2a93285.webp",
+    33
+  ],
+  "cqu": [
+    "crests/cqu-b57786359f65.webp",
+    34
+  ],
+  "xjtu": [
+    "crests/xjtu-38c8136ee7de.webp",
+    35
+  ],
+  "nwpu": [
+    "crests/nwpu-af64db8edea0.webp",
+    36
+  ],
+  "nwafu": [
+    "crests/nwafu-3a0ed14699cf.webp",
+    37
+  ],
+  "lzu": [
+    "crests/lzu-70f79a67e9f7.webp",
+    38
+  ],
+  "bupt": [
+    "crests/bupt-955884cc359e.webp",
+    39
+  ],
+  "bjtu": [
+    "crests/bjtu-5d8cf3bd9f75.webp",
+    40
+  ],
+  "ustb": [
+    "crests/ustb-3c9b8a14070f.webp",
+    41
+  ],
+  "buct": [
+    "crests/buct-897176521c99.webp",
+    42
+  ],
+  "ncepu": [
+    "crests/ncepu-c6dc7f71a776.webp",
+    43
+  ],
+  "hebut": [
+    "crests/hebut-24a4d84a165e.webp",
+    44
+  ],
+  "tyut": [
+    "crests/tyut-80977e65cd55.webp",
+    45
+  ],
+  "imu": [
+    "crests/imu-2a56117db689.webp",
+    46
+  ],
+  "dmu": [
+    "crests/dmu-dfb31939f13e.webp",
+    47
+  ],
+  "lnu": [
+    "crests/lnu-7eb104d9c143.webp",
+    48
+  ],
+  "ybu": [
+    "crests/ybu-79b0c27b7716.webp",
+    49
+  ],
+  "heu": [
+    "crests/heu-4cd69779aa8c.webp",
+    50
+  ],
+  "shu": [
+    "crests/shu-ba1d293a6b41.webp",
+    51
+  ],
+  "ecust": [
+    "crests/ecust-a4eb162df25c.webp",
+    52
+  ],
+  "dhu": [
+    "crests/dhu-39f203482ac1.webp",
+    53
+  ],
+  "suda": [
+    "crests/suda-75f7673ef0f4.webp",
+    54
+  ],
+  "nuaa": [
+    "crests/nuaa-8baca40f7514.webp",
+    55
+  ],
+  "njust": [
+    "crests/njust-7f62d548da29.webp",
+    56
+  ],
+  "hhu": [
+    "crests/hhu-d77ae6901977.webp",
+    57
+  ],
+  "jiangnan": [
+    "crests/jiangnan-b8d257559f54.webp",
+    58
+  ],
+  "cumt": [
+    "crests/cumt-61d09bded193.webp",
+    59
+  ],
+  "nbu": [
+    "crests/nbu-7c35a36ba22c.webp",
+    60
+  ],
+  "hfut": [
+    "crests/hfut-9efc4e8b30da.webp",
+    61
+  ],
+  "ahu": [
+    "crests/ahu-e07a3ab8b4e3.webp",
+    62
+  ],
+  "fzu": [
+    "crests/fzu-63cac9b42222.webp",
+    63
+  ],
+  "ncu": [
+    "crests/ncu-a49965227efe.webp",
+    64
+  ],
+  "upc": [
+    "crests/upc-e447adc11c8e.webp",
+    65
+  ],
+  "zzu": [
+    "crests/zzu-deee52d1b024.webp",
+    66
+  ],
+  "henu": [
+    "crests/henu-f6b1eb1dfe54.webp",
+    67
+  ],
+  "whut": [
+    "crests/whut-6ba814d761cf.webp",
+    68
+  ],
+  "cug": [
+    "crests/cug-409e8b724f62.webp",
+    69
+  ],
+  "jnu": [
+    "crests/jnu-59471ab25743.webp",
+    70
+  ],
+  "gxu": [
+    "crests/gxu-46b74353b3de.webp",
+    71
+  ],
+  "hainu": [
+    "crests/hainu-0c9f2056ba51.webp",
+    72
+  ],
+  "swjtu": [
+    "crests/swjtu-7c7f70315383.webp",
+    73
+  ],
+  "swu": [
+    "crests/swu-09286508d5b8.webp",
+    74
+  ],
+  "gzu": [
+    "crests/gzu-75fc612df66b.webp",
+    75
+  ],
+  "ynu": [
+    "crests/ynu-d01346e7b323.webp",
+    76
+  ],
+  "xidian": [
+    "crests/xidian-bf120df1bfe2.webp",
+    77
+  ],
+  "chd": [
+    "crests/chd-d869cc4813bd.webp",
+    78
+  ],
+  "nwu": [
+    "crests/nwu-580388523316.webp",
+    79
+  ],
+  "xju": [
+    "crests/xju-99754c4442cc.webp",
+    80
+  ],
+  "shzu": [
+    "crests/shzu-5215f9fedbb8.webp",
+    81
+  ],
+  "nxu": [
+    "crests/nxu-3159f502c284.webp",
+    82
+  ],
+  "qhu": [
+    "crests/qhu-16c91fc6ce88.webp",
+    83
+  ],
+  "tibetu": [
+    "crests/tibetu-0460ed327988.webp",
+    84
+  ],
+  "cufe": [
+    "crests/cufe-d0f0d52fc1b9.webp",
+    85
+  ],
+  "sufe": [
+    "crests/sufe-74d4ad25529b.webp",
+    86
+  ],
+  "uibe": [
+    "crests/uibe-9adb9561b1e8.webp",
+    87
+  ],
+  "zuel": [
+    "crests/zuel-36ce7067e21e.webp",
+    88
+  ],
+  "swufe": [
+    "crests/swufe-8ed84e6647e5.webp",
+    89
+  ],
+  "cupl": [
+    "crests/cupl-6825d69df2a9.webp",
+    90
+  ],
+  "ccnu": [
+    "crests/ccnu-ed7f31b0c87a.webp",
+    91
+  ],
+  "nenu": [
+    "crests/nenu-c02f4147f695.webp",
+    92
+  ],
+  "snnu": [
+    "crests/snnu-ab3c411b9e6d.webp",
+    93
+  ],
+  "njnu": [
+    "crests/njnu-0058344d88eb.webp",
+    94
+  ],
+  "hunnu": [
+    "crests/hunnu-16a534baa409.webp",
+    95
+  ],
+  "scnu": [
+    "crests/scnu-5c821e21c406.webp",
+    96
+  ],
+  "cnu": [
+    "crests/cnu-f0b890c7047b.webp",
+    97
+  ],
+  "bfsu": [
+    "crests/bfsu-ea67bc2b7e48.webp",
+    98
+  ],
+  "shisu": [
+    "crests/shisu-4e9ad547ef82.webp",
+    99
+  ],
+  "blcu": [
+    "crests/blcu-a3d85bd1f1ec.webp",
+    100
+  ],
+  "pumc": [
+    "crests/pumc-bf104728dc00.webp",
+    101
+  ],
+  "cpu": [
+    "crests/cpu-52ccfe9c8757.webp",
+    102
+  ],
+  "bucm": [
+    "crests/bucm-23305f4d1afa.webp",
+    103
+  ],
+  "tmu": [
+    "crests/tmu-6376d9ae4e1d.webp",
+    104
+  ],
+  "njau": [
+    "crests/njau-dbbe8d2ef636.webp",
+    105
+  ],
+  "hzau": [
+    "crests/hzau-8993ffe5a365.webp",
+    106
+  ],
+  "bjfu": [
+    "crests/bjfu-aad9fa6d2195.webp",
+    107
+  ],
+  "nefu": [
+    "crests/nefu-a89201c5077b.webp",
+    108
+  ],
+  "scau": [
+    "crests/scau-a47957953f36.webp",
+    109
+  ],
+  "sicau": [
+    "crests/sicau-e6198bd4d218.webp",
+    110
+  ],
+  "neau": [
+    "crests/neau-6557eb1e4345.webp",
+    111
+  ],
+  "cafa": [
+    "crests/cafa-b3843c6f63b8.webp",
+    112
+  ],
+  "caa": [
+    "crests/caa-ec81823bd3bc.webp",
+    113
+  ],
+  "ccom": [
+    "crests/ccom-4743d3929c37.webp",
+    114
+  ],
+  "bsu": [
+    "crests/bsu-47da19073d55.webp",
+    115
+  ],
+  "cuc": [
+    "crests/cuc-5a95b4b9f312.webp",
+    116
+  ],
+  "smmu": [
+    "crests/smmu-1e548db89631.webp",
+    117
+  ],
+  "fmmu": [
+    "crests/fmmu-5a19d794b55e.webp",
+    118
+  ],
+  "amu": [
+    "crests/amu-0ca1750daab6.webp",
+    119
+  ],
+  "ucas": [
+    "crests/ucas-fd0d23f801c0.webp",
+    120
+  ],
+  "sustech": [
+    "crests/sustech-8a6c74073f2d.webp",
+    121
+  ],
+  "bjut": [
+    "crests/bjut-72fdc35d812f.webp",
+    122
+  ],
+  "njupt": [
+    "crests/njupt-8498f09cdbdd.webp",
+    123
+  ],
+  "nuist": [
+    "crests/nuist-a77e7b0276bd.webp",
+    124
+  ],
+  "cdut": [
+    "crests/cdut-18915c3dcadf.webp",
+    125
+  ],
+  "tjpu": [
+    "crests/tjpu-7aeea189c799.webp",
+    126
+  ],
+  "xtu": [
+    "crests/xtu-018cce6fa139.webp",
+    127
+  ],
+  "sxu": [
+    "crests/sxu-c6e78d35e548.webp",
+    128
+  ],
+  "shutcm": [
+    "crests/shutcm-ff2cc7478823.webp",
+    129
+  ],
+  "gzucm": [
+    "crests/gzucm-a2dd324867a9.webp",
+    130
+  ],
+  "njucm": [
+    "crests/njucm-734f00461dff.webp",
+    131
+  ],
+  "cdutcm": [
+    "crests/cdutcm-7d8a4e0bb39b.webp",
+    132
+  ],
+  "gzhmu": [
+    "crests/gzhmu-243942cc6f97.webp",
+    133
+  ],
+  "cnsd": [
+    "crests/cnsd-e5b2e3be29d4.webp",
+    134
+  ],
+  "shcm": [
+    "crests/shcm-770e6b23d2eb.webp",
+    135
+  ],
+  "ccmusic": [
+    "crests/ccmusic-504019a8c85a.webp",
+    136
+  ],
+  "sus": [
+    "crests/sus-c4f821b9cc72.webp",
+    137
+  ],
+  "cugb": [
+    "crests/cugb-ce33a456cfad.webp",
+    138
+  ],
+  "cupb": [
+    "crests/cupb-07ca86d47012.webp",
+    139
+  ],
+  "sta": [
+    "crests/sta-5cb68a626956.webp",
+    140
+  ],
+  "njmu": [
+    "crests/njmu-a8a6617b3fe7.webp",
+    141
+  ],
+  "tjutcm": [
+    "crests/tjutcm-b8218e93978e.webp",
+    142
+  ],
+  "sheet": "crests/icons-828c1b5b958f.webp"
+}

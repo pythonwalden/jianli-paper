@@ -29,7 +29,7 @@ export async function render(data, pdf) {
           body: '<!doctype html><meta charset="utf-8"><div id="root"></div>',
         });
       if (
-        !/^(?:(?:badges|wordmarks)\/)?[\w-]+\.(?:ttf|woff2|jpg|jpeg|png|webp|svg)$/i.test(
+        !/^(?:(?:crests|wordmarks)\/)?[\w-]+\.(?:ttf|woff2|jpg|jpeg|png|webp|svg)$/i.test(
           path,
         )
       )
@@ -37,7 +37,7 @@ export async function render(data, pdf) {
       return route.fulfill({ path: join(root, "public", path) });
     });
     await page.goto("https://jianli.invalid/");
-    for (const name of ["style.css", "workspace.css", "studio.css"])
+    for (const name of ["sans.css", "style.css", "workspace.css", "studio.css"])
       await page.addStyleTag({ path: join(root, name) });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     const { base64, ...result } = await page.evaluate(

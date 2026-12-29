@@ -1,3 +1,4 @@
+import crests from "./crests.json" with { type: "json" };
 import { SchoolLogo } from "./SchoolLogo";
 import React, { useState } from "react";
 import {
@@ -14,11 +15,15 @@ const tones = new Map(
   [...universities, ...brands].map((item) => [item, palette(item)]),
 );
 const groups = ["全部", ...new Set(brands.map((x) => x.group))];
-function Chip({ item }) {
+function Chip({ item, favorite = false }) {
   return (
     <>
       {item.badge ? (
-        <SchoolLogo name={item.name} icon={25} />
+        favorite ? (
+          <img alt="" src={crests[item.badge][0]} />
+        ) : (
+          <SchoolLogo name={item.name} icon={25} />
+        )
       ) : (
         <span className="brand-color" style={{ background: item.color }} />
       )}
@@ -56,7 +61,7 @@ export default function ThemePicker({ active, select, school }) {
             active ? change(active.badge ? "高校" : "企业") : select(suggested)
           }
         >
-          <Chip item={active || suggested} />
+          <Chip favorite item={active || suggested} />
           <i />
           {active ? <Check /> : <span>用校色</span>}
         </button>

@@ -1,3 +1,4 @@
+import crests from "./crests.json" with { type: "json" };
 import { chromium } from "playwright";
 import {
   catalog,
@@ -45,7 +46,7 @@ try {
   await click("清华大学");
   assert.equal(
     await p.locator("article .school img").first().getAttribute("src"),
-    "wordmarks/hit.png",
+    crests.hit[0],
   );
   await click("企业 " + brands.length);
   assert.equal(await p.locator(".theme-list button").count(), brands.length);

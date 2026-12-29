@@ -3,8 +3,6 @@ import { Pencil } from "lucide-react";
 import schools from "./schools.json" with { type: "json" };
 export const W = 794,
   H = 1123;
-export const badge = (name) =>
-  schools[name] ? "badges/" + schools[name].id + ".png" : "";
 import wordmarks from "./wordmarks.json" with { type: "json" };
 import { SchoolLogo } from "./SchoolLogo";
 export function Wordmark({ person }) {

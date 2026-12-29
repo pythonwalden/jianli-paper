@@ -137,14 +137,19 @@ try {
   await title.fill("网页另存");
   await p.getByText("已保存至本地", { exact: true }).waitFor();
   await p.waitForFunction(async () => {
-    for await (const [name, f] of (
-      await window.showDirectoryPicker()
-    ).entries())
-      if (
-        name.startsWith("web-") &&
-        (await (await f.getFile()).text()).includes("网页另存")
-      )
-        return true;
+    // A mirror can be replaced between enumeration and getFile. Poll the new entry.
+    try {
+      for await (const [name, f] of (
+        await window.showDirectoryPicker()
+      ).entries())
+        if (
+          name.startsWith("web-") &&
+          (await (await f.getFile()).text()).includes("网页另存")
+        )
+          return true;
+    } catch (error) {
+      if (error.name !== "NotFoundError") throw error;
+    }
     return false;
   });
   await p.reload();

@@ -41,11 +41,11 @@ export async function download(
   calibri,
   { returnBlob = false } = {},
 ) {
-  const [song, latin] = await Promise.all([
-    font ?? loadFont("song.ttf"),
+  const [sans, latin] = await Promise.all([
+    font ?? loadFont("sans-v1.ttf"),
     calibri ? loadFont(calibri) : (carlito ?? loadFont("carlito.ttf")),
   ]);
-  font = song;
+  font = sans;
   if (!calibri) carlito = latin;
   const doc = new jsPDF({
     unit: "pt",
@@ -53,8 +53,8 @@ export async function download(
     compress: true,
     putOnlyUsedFonts: true,
   });
-  doc.addFileToVFS("song.ttf", font);
-  doc.addFont("song.ttf", "NotoSerifSC", "normal");
+  doc.addFileToVFS("sans-v1.ttf", font);
+  doc.addFont("sans-v1.ttf", "NotoSansSC", "normal");
   const western = calibri ? "Calibri" : "Carlito";
   doc.addFileToVFS("latin.ttf", latin);
   doc.addFont("latin.ttf", western, "normal");
@@ -175,7 +175,7 @@ export async function download(
         doc.setLineWidth(0.032 * size);
       }
       const latinChar = /^[!-~\u00c0-\u017f]$/.test(ch);
-      doc.setFont(latinChar ? western : "NotoSerifSC", "normal");
+      doc.setFont(latinChar ? western : "NotoSansSC", "normal");
       const glyph = doc.getTextWidth(ch);
       if (!glyph) continue;
       const opt = {

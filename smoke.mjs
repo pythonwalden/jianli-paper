@@ -1,9 +1,10 @@
+import crests from "./crests.json" with { type: "json" };
 import { chromium } from "playwright";
 import fs from "node:fs";
 fs.mkdirSync("tmp", { recursive: true });
 const schools = Object.values(JSON.parse(fs.readFileSync("schools.json")));
 for (const s of schools)
-  if (!fs.existsSync("public/badges/" + s.id + ".png")) throw Error(s.id);
+  if (!fs.existsSync("public/" + crests[s.id][0])) throw Error(s.id);
 import assert from "node:assert/strict";
 const b = await chromium.launch({ channel: "chrome" });
 try {

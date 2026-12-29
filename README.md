@@ -2,7 +2,7 @@
 
 [在线编辑](https://huangzhenyang.cn/resume/) · [源码](https://github.com/pythonwalden/jianli-paper)
 
-校徽自动等比排版，一键下载 PDF。简页 CLI 修改时保留原版，开启同步后打开或切回网页就能看到新版。无需注册。
+高清校徽、中文黑体排版，一键下载 PDF。简页 CLI 修改时保留原版，开启同步后打开或切回网页就能看到新版。无需注册。
 
 ![简页编辑器，左侧管理模块，中间预览 A4 简历，右侧调整样式](preview.png)
 
@@ -57,8 +57,14 @@ npm run dev -- --port 5187
 
 执行 `npm test` 自动构建、启动本地预览并用 Chrome 运行十组测试，涵盖双向同步、保存位置、CLI 与版本校验、交互与动态效果、素材与配色、简历库、备份、跨窗口冲突、排版、PDF 导出、手机菜单及异常处理。截图和 PDF 写入已忽略的 tmp 目录。执行 `npm run build` 后，将 dist 内容部署到静态网站目录，访问路径以 / 结尾。
 
+### 字体与校徽加载
+
+中文使用思源黑体（Noto Sans SC），英文和数字优先使用 Calibri。首次只加载所需的字库，导出 PDF 时再读取完整字体并嵌入用到的字形。院校列表共用一张缩略图，简历和 PDF 使用独立高清校徽，保留校方原版题字。素材随站点部署，浏览器无需访问第三方图床。
+
+校徽构建使用 [中国高校全景的固定版本](https://github.com/Magicdover/China-Universities-2026/tree/419bdc7ce6956fc88c2b70b3979f170b6666f111) 和 Chrome。运行 `node build-crests.mjs 上游仓库目录` 可重建校徽和缩略图。部署时可为 `crests/` 下带内容哈希的文件开启长期缓存。
+
 ## 来源与许可
 
 - 应用代码采用 [MIT](LICENSE)。编辑器头像来自[作者主页](https://huangzhenyang.cn/)，自行发布时可替换 `public/walden.jpg`。示例为虚构求职资料，照片由 AI 生成。
-- 院校和校徽素材整理自 [中国高校全景](https://github.com/Magicdover/China-Universities-2026)，保留[原许可](public/badges/LICENSE.txt)。校徽和校名横标权利归各高校，供教育经历识别使用。中国矿业大学（北京）和华北电力大学（保定）分别复用对应学校图标。学校标签可自行修订，参考[教育部名单](https://www.moe.gov.cn/srcsite/A22/s7065/200512/t20051223_82762.html)。
-- PDF 中文嵌入 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 宋体常规字重子集，遵循 [SIL OFL](public/OFL.txt)。无本地字体权限或缺少 Calibri 时，PDF 使用与 Calibri 字宽兼容的 [Carlito](https://github.com/googlefonts/carlito)，遵循 [SIL OFL](public/OFL-Carlito.txt)。网页未安装 Calibri 时也使用 Carlito。
+- 院校和校徽素材整理自 [中国高校全景](https://github.com/Magicdover/China-Universities-2026)，保留[原许可](public/badges/LICENSE.txt)。中国石油大学（华东）使用[校方公布的校标](https://www.upc.edu.cn/xygk/xywh/xb1.htm)。校徽和校名横标权利归各高校，供教育经历识别使用。中国矿业大学（北京）和华北电力大学（保定）分别复用对应学校图标。学校标签可自行修订，参考[教育部名单](https://www.moe.gov.cn/srcsite/A22/s7065/200512/t20051223_82762.html)。
+- PDF 中文嵌入 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 黑体常规字重子集，遵循 [SIL OFL](public/OFL.txt)。无本地字体权限或缺少 Calibri 时，PDF 使用与 Calibri 字宽兼容的 [Carlito](https://github.com/googlefonts/carlito)，遵循 [SIL OFL](public/OFL-Carlito.txt)。网页未安装 Calibri 时也使用 Carlito。

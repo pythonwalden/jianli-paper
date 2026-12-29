@@ -38,6 +38,11 @@ try {
           }
         }
         const first = images[0];
+        if (
+          first.naturalWidth <
+          (first.alt === "中国石油大学（华东）" ? 162 : 300)
+        )
+          throw Error(first.alt + " low resolution");
         const rect = (
           first.dataset.crop ? first.parentElement : first
         ).getBoundingClientRect();

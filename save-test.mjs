@@ -1,3 +1,4 @@
+import crests from "./crests.json" with { type: "json" };
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import marks from "./wordmarks.json" with { type: "json" };
@@ -9,10 +10,11 @@ try {
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await p.waitForSelector("article");
   for (const selector of ["article", ".measure"]) {
-    const family = await p.locator(selector).first().evaluate(
-      (el) => getComputedStyle(el).fontFamily,
-    );
-    assert.match(family, /^Calibri.*Resume Latin.*Resume Song/);
+    const family = await p
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontFamily);
+    assert.match(family, /^Calibri.*Resume Latin.*Resume Sans/);
   }
   await p.evaluate(
     (files) =>
@@ -58,7 +60,7 @@ try {
   await click("保存");
   assert.equal(
     await p.locator("article .school img").first().getAttribute("src"),
-    "badges/pku.png",
+    crests.pku[0],
   );
   await click("基本信息");
   await p
@@ -98,7 +100,7 @@ try {
     return data.match(/\/BaseFont\s*\/[^\s/]+/g);
   });
   assert.match(pdfFonts.join(" "), /Carlito/);
-  assert.match(pdfFonts.join(" "), /NotoSerifSC/);
+  assert.match(pdfFonts.join(" "), /NotoSansSC/);
   let downloads = 0;
   p.on("download", () => downloads++);
   await p.evaluate(() => {
