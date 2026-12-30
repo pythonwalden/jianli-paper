@@ -51,7 +51,13 @@ function Content({ data, edit }) {
   let { person: p, sections } = data;
   function block(index, content) {
     return (
-      <section data-block={index} key={index} onClick={() => edit?.(index)}>
+      <section
+        data-block={index}
+        key={index}
+        onClick={(e) =>
+          edit?.(index, e.target.closest("[data-item]")?.dataset.item)
+        }
+      >
         {edit && (
           <button className="edit">
             <Pencil size={14} />
@@ -91,7 +97,10 @@ function Content({ data, edit }) {
               {s.items.map((r, j) => (
                 <React.Fragment key={j}>
                   {(r.title || r.date || r.sub || r.city) && (
-                    <div className={"unit entry " + (r.body ? "keep" : "")}>
+                    <div
+                      data-item={j}
+                      className={"unit entry " + (r.body ? "keep" : "")}
+                    >
                       <div className="pair">
                         <div>
                           <b>
@@ -125,6 +134,7 @@ function Content({ data, edit }) {
                       .split("\n")
                       .map((l, k) => (
                         <ResumeLine
+                          item={j}
                           className={
                             j && !k && !(r.title || r.date || r.sub || r.city)
                               ? "unit line new-item"

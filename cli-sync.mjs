@@ -5,8 +5,9 @@ import {
   unlink,
   rename,
   readdir,
+  stat,
 } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join, resolve, basename } from "node:path";
 import { validate } from "./library.js";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -27,6 +28,7 @@ export async function configure(dir, target) {
 export async function syncPath(dir) {
   try {
     const cfg = JSON.parse(await readFile(settings(dir), "utf8"));
+    if (cfg.root && !cfg.folder) return null;
     if (!cfg.folder) throw Error("未指定同步文件夹");
     return cfg.folder;
   } catch (e) {
@@ -109,8 +111,42 @@ async function atomic(path, value) {
 // Only IDs cross into the browser. No source paths or resume content in the index.
 export async function versions(dir, target) {
   const folder = await syncPath(dir);
-  if (!folder) throw Error("请先使用 sync 指定同步文件夹");
   const root = target ? resolve(target) : await catalogRoot(dir);
+  if (root && basename(root).toUpperCase() === "JSON") {
+    const items = [];
+    for (const f of await readdir(root, { withFileTypes: true })) {
+      if (
+        !f.isFile() ||
+        !f.name.match(/\.json$/i) ||
+        f.name.endsWith(".jianli.json")
+      )
+        continue;
+      const path = join(root, f.name);
+      try {
+        const raw = await readFile(path, "utf8"),
+          x = JSON.parse(raw.replace(/^\uFEFF/, ""));
+        if (x.documents && (x.documents.length !== 1 || x.documents[0].deleted))
+          continue;
+        const data = validate(x.documents ? x.documents[0].data : x);
+        items.push({
+          path,
+          sourceFile: path,
+          time: (await stat(path)).mtimeMs,
+          source: "file",
+          title: data.title,
+          version: versionOf(raw, 0),
+        });
+      } catch (e) {
+        items.push({ path, error: e.message, time: 0 });
+      }
+    }
+    if (target) {
+      await mkdir(dir, { recursive: true });
+      await atomic(settings(dir), { root });
+    }
+    return { root, items: items.sort((a, b) => b.time - a.time), drafts: [] };
+  }
+  if (!folder) throw Error("请先使用 catalog 指定 JSON 目录");
   if (!root) return scan(folder);
   const lock = join(folder, "catalog.lock");
   await writeFile(lock, "", { flag: "wx", mode: 0o600 });

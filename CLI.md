@@ -6,29 +6,27 @@ Codex 在项目目录直接执行命令。无需配对、启动服务或打开�
 
 ## 快速开始
 
-首次使用执行 `node cli.mjs sync "D:\我的简历\简页同步"`，路径改为本机私有目录。在桌面版 Chrome 或 Edge 打开「我的简历 → 开启同步」，选择同一目录。后续打开或切回网站时自动读取新版。正在编辑时，可完成编辑后打开「我的简历」查看。授权失效时点「恢复同步」。
+在桌面版 Chrome 或 Edge 的「我的简历」中点「打开简历文件夹」，选择私有根目录，例如 D:\我的简历。简页直接从 **JSON** 子目录列出可编辑原件。点击预览中的项目标题或正文，编辑器会定位到该条目。编辑后先在浏览器暂存，点击右上角「保存」才会覆盖 **JSON** 和 **PDF** 中的同名文件。若外部改动了原件，请重新打开最新版。未授权文件夹时仍可使用浏览器草稿和 PDF 下载。
 
-### 按本地目录显示简历（可选）
+CLI 使用同一目录。首次配置时把下面的路径替换为本机路径。
 
-开启同步后执行一次 `node cli.mjs catalog "D:\我的简历"`，指定存放简历原件的文件夹。网页仍授权原先的同步子目录。主列表只显示原件目录顶层的单份简历 JSON，不扫描子文件夹或 PDF。网页草稿和浏览器已保存的旧快照在「其他版本」中。未配置此模式时仍按原方式显示。
+~~~powershell
+node cli.mjs catalog "D:\我的简历\JSON"
+node cli.mjs versions
+~~~
 
-- 运行 `node cli.mjs versions` 刷新清单，`items` 是当前简历，`drafts` 是网页草稿。通过资源管理器增删文件后运行一次此命令。CLI 保存会自动刷新，把新版另存到原件目录才能进入主列表。
-- 从主列表移除时，先用 `node cli.mjs --file 原件.json get` 核对版本，再执行 `node cli.mjs --file 原件.json remove 版本号`。JSON 移至原件目录下的「历史归档」，PDF、旧快照和网页草稿保留。恢复时把 JSON 放回原件目录，再运行 `versions`。
-- 打开或切回网页、重新打开「我的简历」即可刷新。网页移至回收站只影响当前浏览器。同步目录里的 `catalog.jianli.json` 仅记录快照编号，请勿手改。
+打开或切回网页即可读取磁盘上的更新，无需同步目录或导入导出。
 
 ### 编辑简历
 
-用 PowerShell 读取最近的一份简历，核对岗位后，用一条修改命令另存、检查、同步并导出 PDF。
+~~~powershell
+$file = "D:\我的简历\JSON\技术岗.json"
+$doc = node cli.mjs --file $file get | ConvertFrom-Json
+node cli.mjs --file $file patch $doc.version 修改.json
+node cli.mjs --file $file check
+~~~
 
-```powershell
-$r = node cli.mjs --file latest get | ConvertFrom-Json
-$r.data.title
-node cli.mjs --file latest patch $r.version 修改.json --out 新版.json --pdf 新版.pdf
-```
-
-- 需要指定原件时将 `latest` 替换为该文件的路径。`node cli.mjs versions` 可列出网页草稿和 CLI 版本。`--out` 只另存所选简历，自动执行检查并保留原件。可省略 `--pdf`。请按每次任务选择新文件名，不覆盖旧文件。
-- `new`、`set`、`patch` 和 `undo` 每次成功保存都会单独留档。修改结果的 `snapshot` 是留档位置。退出码为 2 时查看 `warning` 或 `pdfError`，无需重复修改。仅在同步失败时使用 `node cli.mjs --file 新版.json publish` 补发。
-- 同步会将浏览器未删除的草稿和照片存入本地目录，请勿选择公共文件夹或云盘。网页「我的简历 → 更多」可更换文件夹或停止同步。`node cli.mjs sync off` 可关闭命令行端。停止同步或清空回收站不会删除磁盘上的文件。
+在已配置的 JSON 目录内，单份简历的 set、patch 和 undo 会重新渲染同名 PDF，需安装依赖和 Chrome。要保留原件并另做新版，请给 patch 同时传入 --out 和 --pdf，分别指定两个子目录中的新文件名。旧版 sync 与 publish 命令仅用于兼容快照流程。
 
 ## 给 Codex 的示例要求
 

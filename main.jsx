@@ -16,6 +16,7 @@ import {
   EyeOff,
   Undo2,
   Redo2,
+  Save,
   Download,
   FolderDown,
   Check,
@@ -71,7 +72,8 @@ import { Audit, optimize } from "./Audit";
 import { Library, Naming } from "./Documents.jsx";
 import { Sparkles, FileCheck2, Settings2 } from "lucide-react";
 import * as library from "./library";
-import { mirrorDraft, synchronize } from "./sync";
+import { saveOriginal, workspace } from "./original";
+import { exclusive, mirrorDraft, synchronize } from "./sync";
 import { missing } from "./text";
 function App({ record, syncMessage }) {
   const [calibri, setCalibri] = useState(null);
@@ -91,6 +93,7 @@ function App({ record, syncMessage }) {
     [message, notify] = useState(syncMessage || ""),
     [panel, panelTo] = useState(""),
     [editor, edit] = useState(null),
+    [targetItem, setTargetItem] = useState(),
     [preview, show] = useState(false),
     [drawer, open] = useState(""),
     [count, pages] = useState(1),
@@ -98,6 +101,20 @@ function App({ record, syncMessage }) {
     [width, resize] = useState(850),
     [busy, wait] = useState(false),
     [saved, status] = useState(record ? "ok" : "error");
+  const [folderId, setFolderId] = useState(null);
+  useEffect(() => {
+    let live = true;
+    workspace()
+      .then((x) => {
+        if (live) setFolderId(x?.id);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [panel]);
+  const paired = library.current()?.source;
+  const canSave = folderId && (!paired || paired.folder === folderId);
   const queue = useRef(Promise.resolve()),
     revision = useRef(0),
     lastEdit = useRef({}),
@@ -151,7 +168,7 @@ function App({ record, syncMessage }) {
         }
         if (warning && idle) notify(warning);
       } catch {
-        if (idle) notify("自动同步暂停，请在「我的简历」中恢复。");
+        if (idle) notify("请在「我的简历」中重新授权文件夹。");
       } finally {
         running = false;
       }
@@ -177,7 +194,8 @@ function App({ record, syncMessage }) {
         if (merge && token !== revision.current && key === lastEdit.current.key)
           return;
         const { doc, copy, forked } = await library.persist(next, merge);
-        if (forked) notify("已另存为网页草稿，原同步版本已保留。");
+        if (forked && !doc.source)
+          notify("已另存为网页草稿，原同步版本已保留。");
         mirrorDraft(doc).catch(() =>
           notify("网页已保存，同步暂停，请检查「我的简历」中的文件夹权限。"),
         );
@@ -285,7 +303,8 @@ function App({ record, syncMessage }) {
       },
       key,
     );
-  const start = React.useCallback((i) => {
+  const start = React.useCallback((i, item) => {
+    setTargetItem(item);
     open("");
     edit(i);
   }, []);
@@ -369,6 +388,29 @@ function App({ record, syncMessage }) {
       )
         return;
 
+      if (!choose && canSave) {
+        await queue.current;
+        const doc = library.current();
+        if (
+          saveError.current ||
+          (doc.data !== data &&
+            JSON.stringify(doc.data) !== JSON.stringify(data))
+        )
+          throw Error("草稿未就绪，请稍后重试。");
+        const id = await exclusive(() =>
+          saveOriginal(doc, async () => {
+            const { download } = await import("./pdf");
+            return download(filename, null, calibri, { returnBlob: true });
+          }),
+        );
+        switchDoc(await library.openDoc(id));
+        notify(
+          (doc.source ? "已覆盖保存" : "已保存") +
+            " JSON 和 PDF · " +
+            library.current().source.name.replace(/\.json$/i, ""),
+        );
+        return;
+      }
       if (!choose && typeof window.showDirectoryPicker === "function") {
         try {
           folder = await pdfFolder();
@@ -416,6 +458,10 @@ function App({ record, syncMessage }) {
       } else await download(filename, file, calibri);
     } catch (e) {
       if (e.name === "AbortError") return;
+      if (!choose && canSave) {
+        alert(e.message || "保存失败，请检查文件夹权限。");
+        return;
+      }
       console.error(e);
       if (
         !file &&
@@ -526,7 +572,9 @@ function App({ record, syncMessage }) {
         <span className={"saved " + (saved === "error" ? "danger" : "")}>
           <CloudCheck />
           {saved === "ok"
-            ? "已保存至本地"
+            ? canSave && !library.current().snapshot
+              ? "草稿已暂存"
+              : "已保存至本地"
             : saved === "saving"
               ? "正在保存"
               : "本地保存失败"}
@@ -569,9 +617,20 @@ function App({ record, syncMessage }) {
           <FolderDown />
           <span>另存为</span>
         </button>
-        <button className="primary" disabled={busy} onClick={() => pdf()}>
-          <Download />
-          {busy ? "生成中…" : "下载 PDF"}
+        <button
+          className="primary"
+          title={
+            canSave
+              ? paired
+                ? "覆盖同名 JSON 和 PDF"
+                : "保存 JSON 和 PDF"
+              : undefined
+          }
+          disabled={busy || saved === "saving"}
+          onClick={() => pdf()}
+        >
+          {canSave ? <Save /> : <Download />}
+          {busy ? "处理中…" : canSave ? "保存" : "下载 PDF"}
         </button>
       </nav>
       <main
@@ -931,6 +990,7 @@ function App({ record, syncMessage }) {
       {editor !== null && (
         <Editor
           index={editor}
+          targetItem={targetItem}
           initial={editor === -1 ? data.person : sections[editor]}
           close={() => edit(null)}
           save={save}
@@ -949,7 +1009,7 @@ library
       if (latest) record = await library.openDoc(latest.id);
       syncMessage = warning;
     } catch (e) {
-      syncMessage = "本地同步暂停 · " + e.message;
+      syncMessage = "本地目录读取暂停 · " + e.message;
     }
     root.render(<App record={record} syncMessage={syncMessage} />);
   })

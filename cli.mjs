@@ -22,13 +22,13 @@ function option(key) {
   return args.splice(i, 2)[1];
 }
 const help = `node cli.mjs [--file 简历.json] [--index 0] 命令
---file latest get          读取最近同步的一份简历
-patch 版本 修改.json --out 新版.json [--pdf 新版.pdf]  另存、检查并同步
+--file latest get          读取目录中最新的一份简历
+patch 版本 修改.json --out 新版.json [--pdf 新版.pdf]  另存并检查
 new                       创建一份空白简历，不覆盖已有文件
-sync 目录                  设置自动同步目录，off 关闭
+sync 目录                  旧版同步，off 清除目录配置
 catalog 目录              以此目录顶层简历 JSON 为主列表
 remove 版本               将 --file 指定的目录简历移入历史归档
-versions                  刷新并查看同步版本和网页草稿
+versions                  列出本地简历和文件版本
 publish                   将当前版本单独发布到同步目录
 list                      列出备份中的简历
 get                       读取内容与版本
@@ -60,7 +60,7 @@ async function main() {
     const first = (await versions(dir)).items.find((item) => !item.error);
     if (!first)
       throw Error(
-        "暂无同步简历，请先在「我的简历」开启同步或用 --file 指定文件",
+        "暂无简历，请先用 catalog 配置 JSON 目录或用 --file 指定文件",
       );
     path = first.path;
   } else path = resolve(source || join(dir, "resume.json"));
@@ -267,6 +267,52 @@ async function main() {
     await writeFile(temp, next, { flag: "wx", mode: 0o600 });
     if ((await readFile(path, "utf8")) !== raw)
       throw Error("文件已更改，请重新读取");
+    if (
+      basename(dirname(path)).toUpperCase() === "JSON" &&
+      dirname(path) === (await catalogRoot(dir)) &&
+      docs.length === 1
+    ) {
+      const output = join(
+        dirname(dirname(path)),
+        "PDF",
+        basename(path).replace(/\.json$/i, ".pdf"),
+      );
+      const readPdf = () =>
+        readFile(output).catch((e) => {
+          if (e.code !== "ENOENT") throw e;
+          return null;
+        });
+      const old = await readPdf();
+      const { render } = await import("./cli-render.mjs");
+      const { bytes, ...report } = await render(doc.data, true);
+      await mkdir(dirname(output), { recursive: true });
+      const tmpPdf = output + "." + randomUUID() + ".tmp";
+      try {
+        await writeFile(tmpPdf, bytes, { flag: "wx", mode: 0o600 });
+        const latest = await readPdf();
+        if (
+          (old ? !latest?.equals(old) : latest) ||
+          (await readFile(path, "utf8")) !== raw
+        )
+          throw Error("原件已更新，请重新读取");
+        await rename(tmpPdf, output);
+        try {
+          await rename(temp, path);
+        } catch (e) {
+          if ((await readPdf())?.equals(bytes)) {
+            if (old) await writeFile(output, old);
+            else await unlink(output);
+          }
+          throw e;
+        }
+      } finally {
+        await unlink(tmpPdf).catch(() => {});
+      }
+      return await saved(doc.data, versionOf(next, index), index, {
+        ...report,
+        pdf: output,
+      });
+    }
     await rename(temp, path);
     await saved(doc.data, versionOf(next, index), index);
   } finally {

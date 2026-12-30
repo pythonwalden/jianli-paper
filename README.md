@@ -6,7 +6,7 @@
   <strong><a href="https://huangzhenyang.cn/resume/">在线编辑 ↗</a></strong> · <a href="https://huangzhenyang.cn/#jianli">排版对比</a> · <a href="docs/guide.md">使用指南</a>
 </p>
 
-**简页**是一款开源的中文简历编辑器。边写边实时预览 A4 简历，检查分页后直接下载 PDF。无需注册，简历和照片保存在你的浏览器里。
+**简页**是一款开源的中文简历编辑器。边写边实时预览 A4 简历，检查分页后直接下载 PDF。无需注册，草稿保存在浏览器里。授权本地文件夹后，网页和 CLI 可以直接编辑同一份简历。
 
 [![简页编辑器实拍，左侧调整模块顺序，中间预览 A4 纸面，右侧选择配色、字号和间距](preview.png)](https://huangzhenyang.cn/resume/)
 
@@ -31,20 +31,16 @@
 
 ## 用 CLI 管理多个版本
 
-网页可以独立使用。如果习惯在终端里改简历，或希望 Codex 直接编辑 JSON，可以让网页读取同一个本地同步目录。
+在桌面版 Chrome 或 Edge 的「我的简历」中点「打开简历文件夹」，选择私有根目录，例如 D:\我的简历。简页直接从 **JSON** 子目录列出可编辑原件。点击预览中的项目标题或正文，编辑器会定位到该条目。编辑后先在浏览器暂存，点击右上角「保存」才会覆盖 **JSON** 和 **PDF** 中的同名文件。若外部改动了原件，请重新打开最新版。未授权文件夹时仍可使用浏览器草稿和 PDF 下载。
 
-在项目根目录运行以下命令。把示例路径换成自己的私有目录。
+CLI 使用同一目录。首次配置时把下面的路径替换为本机路径。
 
-```powershell
-node cli.mjs sync "D:\我的简历\简页同步"
-node cli.mjs catalog "D:\我的简历"
+~~~powershell
+node cli.mjs catalog "D:\我的简历\JSON"
 node cli.mjs versions
-```
+~~~
 
-在桌面版 Chrome 或 Edge 打开「我的简历 → 开启同步」，选择上面的 **简页同步** 子目录。以后打开或切回网页，就能看到 CLI 保存的版本。
-
-- **简历** 显示原件目录顶层的单份简历 JSON。命令行移除简历时，原件移入「历史归档」。
-- **其他版本** 保留网页草稿和浏览器已读入的旧快照。通过文件管理器增删原件后，运行 `node cli.mjs versions` 刷新清单。
+打开或切回网页即可读取磁盘上的更新，无需同步目录或导入导出。
 
 [查看 CLI 示例与排版参数 →](CLI.md)
 
@@ -57,7 +53,7 @@ npm ci
 npm run dev -- --port 5187
 ```
 
-打开 [localhost:5187](http://localhost:5187/)。执行 `npm test` 自动构建并运行 [12 组测试](run-tests.mjs)，覆盖排版、PDF、目录同步、移动端和异常恢复等场景。执行 `npm run build` 后，可把 `dist/` 部署到静态站点。
+打开 [localhost:5187](http://localhost:5187/)。执行 `npm test` 自动构建并运行 [13 组测试](run-tests.mjs)，覆盖排版、PDF、目录同步、移动端和异常恢复等场景。执行 `npm run build` 后，可把 `dist/` 部署到静态站点。
 
 <details>
 <summary><strong>源码导览</strong></summary>

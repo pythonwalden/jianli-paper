@@ -61,6 +61,32 @@ try {
   const output = join(dir, "result.pdf");
   assert.equal((await selected("pdf", output)).pages, 1);
   assert.equal((await readFile(output)).subarray(0, 5).toString(), "%PDF-");
+  const root = join(dir, "JSON"),
+    src = join(root, "test.json");
+  const base = await cli("--file", src, "new");
+  await cli("catalog", root);
+  const first = await cli(
+    "--file",
+    src,
+    "set",
+    base.version,
+    "title",
+    "第一版",
+  );
+  const oldPdf = await readFile(first.pdf);
+  const second = await cli(
+    "--file",
+    src,
+    "set",
+    first.version,
+    "person.name",
+    "第二版",
+  );
+  assert.equal(second.pdf, join(dir, "PDF", "test.pdf"));
+  assert.equal((await readFile(second.pdf)).subarray(0, 5).toString(), "%PDF-");
+  assert(!oldPdf.equals(await readFile(second.pdf)));
+  assert.equal((await cli("versions")).items[0].version, second.version);
+  assert.equal((await cli("--file", src, "get")).data.person.name, "第二版");
   console.log(
     "PASS standalone CLI, revision conflicts, field validation, multi-document backups, undo, check and PDF",
   );

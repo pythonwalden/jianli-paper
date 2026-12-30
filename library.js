@@ -107,6 +107,18 @@ export async function addSnapshot(snapshot, data) {
     id: "snapshot-" + snapshot.id,
     time: snapshot.time,
     snapshot: snapshot.version,
+    source: snapshot.source,
+    history: (Array.isArray(snapshot.history) ? snapshot.history : [])
+      .slice(0, 20)
+      .flatMap((h) => {
+        try {
+          return [
+            { time: Number(h.time) || Date.now(), data: validate(h.data) },
+          ];
+        } catch {
+          return [];
+        }
+      }),
   };
   return tx((store, done) => {
     const request = store.getKey(record.id);
@@ -176,7 +188,12 @@ export async function persist(data, merge = false) {
       }
       if (x.snapshot) {
         const draft = make(data);
-        draft.history = [{ time: x.time, data: x.data }];
+        draft.sourceId = x.id;
+        draft.source = x.source;
+        draft.history = [{ time: x.time, data: x.data }, ...x.history].slice(
+          0,
+          20,
+        );
         s.add(draft);
         done({ doc: draft, forked: true });
         return;

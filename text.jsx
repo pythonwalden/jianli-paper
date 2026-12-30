@@ -69,10 +69,13 @@ function linked(text, key, style, href) {
 }
 const tokens =
   /\*\*|\[(?:\/?(?:i|u|b)|color=#[\da-fA-F]{6}|\/color|link=[^\]\n]{1,1500}|\/link)\]/g;
-export function ResumeLine({ line, className = "" }) {
+export function ResumeLine({ item, line, className = "" }) {
   const bullet = line.startsWith("- ");
   return (
-    <div className={bullet ? className + " bullet" : className}>
+    <div
+      data-item={item}
+      className={bullet ? className + " bullet" : className}
+    >
       {bullet && <span className="bullet-dot" aria-hidden="true" />}
       <Rich text={(bullet ? line.slice(2) : line) || " "} />
     </div>

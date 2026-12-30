@@ -34,10 +34,30 @@ async function resize(file) {
   );
   return c.toDataURL("image/jpeg", 0.88);
 }
-export default function Editor({ initial, index, close: exit, save }) {
+export default function Editor({
+  targetItem,
+  initial,
+  index,
+  close: exit,
+  save,
+}) {
   const [s, set] = useState(initial),
     [ask, confirm] = useState(false);
   const [search, find] = useState(null);
+  const fields = React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (targetItem == null) return;
+    const pane = fields.current;
+    const item = pane?.querySelectorAll(".item")[Number(targetItem)];
+    if (!item) return;
+    pane.scrollTop +=
+      item.getBoundingClientRect().top - pane.getBoundingClientRect().top - 10;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      item.animate(
+        [{ backgroundColor: "#e9f1ff" }, { backgroundColor: "transparent" }],
+        { duration: 1100 },
+      );
+  }, [targetItem]);
   const dirty = s !== initial && JSON.stringify(s) !== JSON.stringify(initial);
   function close() {
     if (!dirty || window.confirm("尚有未保存的修改，确定放弃吗？")) exit();
@@ -170,7 +190,7 @@ export default function Editor({ initial, index, close: exit, save }) {
           </div>
         ) : (
           <>
-            <div className="fields">
+            <div className="fields" ref={fields}>
               {index === -1 ? (
                 <>
                   <div className="upload">

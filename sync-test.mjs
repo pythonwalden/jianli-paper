@@ -50,7 +50,9 @@ try {
   await p.goto(url);
   await click("我的简历");
 
-  await click("开启同步");
+  await click("更多");
+  await click("旧版同步");
+  await click("更多");
   await p.locator(".synced").waitFor();
   await p.waitForFunction(async () => {
     for await (const name of (await window.showDirectoryPicker()).keys())
@@ -176,7 +178,7 @@ try {
   );
   await click("更多");
   await click("停止同步");
-  await p.getByText("开启同步", { exact: true }).waitFor();
+  await p.getByText("打开简历文件夹", { exact: true }).waitFor();
   await cli("sync", "off");
   assert(!(await cli("undo", r.version)).snapshot);
   console.log(

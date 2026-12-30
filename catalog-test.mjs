@@ -60,7 +60,9 @@ try {
   }
   await click("我的简历");
 
-  await click("开启同步");
+  await click("更多");
+  await click("旧版同步");
+  await click("更多");
   await p.locator(".synced").waitFor();
   await p.waitForFunction(async () => {
     for await (const name of (await window.showDirectoryPicker()).keys())

@@ -1,8 +1,28 @@
+import { workspace, scanWorkspace } from "./original";
 import { preference } from "./destination";
 import { addSnapshot, list, current } from "./library";
-export const syncFolder = (value) => preference("versionsFolder", value);
+export const syncFolder = async () =>
+  (await workspace())?.root || preference("versionsFolder");
+export async function openWorkspace(root) {
+  await authorized(root);
+  if (["json", "pdf", "简页同步"].includes(root.name.toLowerCase()))
+    throw Error("请选择包含 JSON 和 PDF 的上级目录「简历」。");
+  await root.getDirectoryHandle("JSON", { create: true });
+  await root.getDirectoryHandle("PDF", { create: true });
+  await exclusive(async () => {
+    const prev = await workspace();
+    await workspace({
+      root,
+      id:
+        prev && (await root.isSameEntry(prev.root))
+          ? prev.id
+          : crypto.randomUUID(),
+    });
+    await preference("versionsFolder", null);
+  });
+}
 const pattern = /^cli-(\d{13})-([0-9a-f-]{36})\.jianli\.json$/;
-const exclusive = (fn) =>
+export const exclusive = (fn) =>
   navigator.locks ? navigator.locks.request("jianli-versions", fn) : fn();
 
 export async function enableSync(dir) {
@@ -11,12 +31,13 @@ export async function enableSync(dir) {
     (await dir.requestPermission({ mode: "readwrite" })) !== "granted"
   )
     throw Error("未获得同步文件夹读写权限");
-  await exclusive(() => syncFolder(dir));
+  await exclusive(() => preference("versionsFolder", dir));
 }
 export const catalogIds = () => preference("catalogIds");
 export const stopSync = () =>
   exclusive(async () => {
-    await syncFolder(null);
+    await workspace(null);
+    await preference("versionsFolder", null);
     await preference("catalogIds", null);
   });
 async function authorized(dir) {
@@ -24,7 +45,7 @@ async function authorized(dir) {
     dir.queryPermission &&
     (await dir.queryPermission({ mode: "readwrite" })) !== "granted"
   )
-    throw Error("需重新授权，请到「我的简历」点「恢复同步」");
+    throw Error("需重新授权，请到「我的简历」点「重新授权」");
 }
 async function mirror(dir, doc) {
   if (!doc || doc.snapshot || doc.deleted) return;
@@ -56,14 +77,19 @@ async function mirror(dir, doc) {
 }
 export function mirrorDraft(doc) {
   return exclusive(async () => {
-    const dir = await syncFolder();
-    if (!dir) return;
+    const dir = await preference("versionsFolder");
+    if (!dir || (await workspace())) return;
     await authorized(dir);
     await mirror(dir, doc);
   });
 }
 export function synchronize({ pullOnly = false } = {}) {
   return exclusive(async () => {
+    const space = await workspace();
+    if (space) {
+      await authorized(space.root);
+      return scanWorkspace(space);
+    }
     const dir = await syncFolder();
     if (!dir) return {};
     await authorized(dir);
@@ -79,6 +105,7 @@ export function synchronize({ pullOnly = false } = {}) {
       if (match && file.kind === "file" && !seen.has(match[2]))
         pending.push({ name, file, id: match[2], time: Number(match[1]) });
     }
+
     let ids = null;
     if (index) {
       const file = await index.getFile();
@@ -92,6 +119,7 @@ export function synchronize({ pullOnly = false } = {}) {
         )
       )
         throw Error("目录清单无效");
+
       ids = manifest.ids
         .filter((id) => present.has(id))
         .map((id) => "snapshot-" + id);
