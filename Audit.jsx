@@ -1,3 +1,4 @@
+import { experienceDate } from "./experience-date.js";
 import React from "react";
 import { CheckCircle2, ChevronRight, AlertCircle } from "lucide-react";
 import { Modal } from "./Documents.jsx";
@@ -67,12 +68,14 @@ export function audit(data, count) {
     let previous = Infinity;
     for (const r of s.items) {
       const dates = [
-        ...r.date.matchAll(/((?:19|20)\d{2})([年.\/-])(\d{1,2})/g),
+        ...experienceDate(s.type, r.date).matchAll(
+          /((?:19|20)\d{2})([年.\/-])(\d{1,2})/g,
+        ),
       ];
       if (!dates.length && r.date.trim() && !/^\d{4}$/.test(r.date))
         add(title + " 日期格式待确认", i, r.date);
       const numbers = dates.map((m) => {
-        formats.add(m[2]);
+        if (!["work", "project"].includes(s.type)) formats.add(m[2]);
         return Number(m[1]) * 12 + Number(m[3]);
       });
       if (dates.some((d) => +d[3] < 1 || +d[3] > 12) || numbers[0] > numbers[1])
@@ -86,7 +89,7 @@ export function audit(data, count) {
     }
   });
   if (formats.size > 1)
-    add("日期格式不统一", starts[0], "建议统一为 2026.09 或 2026年09月");
+    add("日期格式不统一", starts[0], "建议同类日期使用统一格式");
   if (count > 1)
     add("简历共 " + count + " 页", null, "如希望控制在一页，可尝试一页优化");
   return issues;

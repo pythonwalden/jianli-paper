@@ -1,3 +1,4 @@
+import { experienceDate } from "./experience-date.js";
 import React, { useLayoutEffect, useState, useRef } from "react";
 import { Pencil } from "lucide-react";
 import schools from "./schools.json" with { type: "json" };
@@ -106,7 +107,7 @@ function Content({ data, edit }) {
                               </span>
                             ))}
                         </div>
-                        <div>{r.date}</div>
+                        <div>{experienceDate(s.type, r.date)}</div>
                       </div>
                       <div className="pair">
                         <div>

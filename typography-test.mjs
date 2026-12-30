@@ -1,3 +1,4 @@
+import { experienceDate } from "./experience-date.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
@@ -7,6 +8,20 @@ import { applyChanges } from "./changes.js";
 import { dimensions, presets } from "./typography.js";
 import { render } from "./cli-render.mjs";
 
+for (const type of ["project", "work"]) {
+  for (const date of [
+    "2024.09 — 2026.06",
+    "2024-9~2026-06",
+    "2024年09月 至 2026年6月",
+    "2024/09-2026/6",
+  ])
+    assert.equal(experienceDate(type, date), "2024年9月 - 2026年6月");
+  assert.equal(experienceDate(type, "2025.01至今"), "2025年1月 - 至今");
+  assert.equal(experienceDate(type, "2026.12"), "2026年12月");
+  for (const date of ["", "2024", "2024.13", "2024-03-04", "2025.03（预计）"])
+    assert.equal(experienceDate(type, date), date);
+}
+assert.equal(experienceDate("edu", "2024.09"), "2024.09");
 const legacy = {
   ...demo,
   style: {
@@ -144,6 +159,7 @@ try {
   const q = await open(data);
   await checkContacts(q);
   const entry = q.locator(".measure .entry");
+  assert((await entry.textContent()).includes("2024年9月 - 2026年6月"));
   assert.equal(
     await entry
       .locator("a")

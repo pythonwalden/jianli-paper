@@ -1,3 +1,4 @@
+import { experienceDate } from "./experience-date.js";
 import React, { useState } from "react";
 import { X, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { FormatField } from "./FormatField";
@@ -55,6 +56,7 @@ export default function Editor({ initial, index, close: exit, save }) {
     change({
       items: s.items.map((r, j) => (j === i ? { ...r, ...patch } : r)),
     });
+  const [typingDate, setTypingDate] = useState(null);
   const field = (label, key, rows = 0, i = null) => {
     const obj = i === null ? s : s.items[i],
       Tag = rows ? "textarea" : "input";
@@ -62,13 +64,24 @@ export default function Editor({ initial, index, close: exit, save }) {
       <label>
         {label}
         <Tag
-          value={obj[key]}
+          value={
+            key === "date" && typingDate !== i
+              ? experienceDate(s.type, obj[key])
+              : obj[key]
+          }
+          {...(key === "date" && ["work", "project"].includes(s.type)
+            ? {
+                placeholder: "2026年5月 - 2026年8月",
+                onBlur: () => setTypingDate(null),
+              }
+            : {})}
           rows={rows || undefined}
-          onChange={(e) =>
+          onChange={(e) => {
+            if (key === "date") setTypingDate(i);
             (i === null ? change : (p) => update(i, p))({
               [key]: e.target.value,
-            })
-          }
+            });
+          }}
         />
       </label>
     );
