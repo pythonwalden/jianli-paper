@@ -42,7 +42,7 @@ node cli.mjs catalog "D:\我的资料\简历\JSON"
 node cli.mjs versions
 ~~~
 
-打开或切回网页即可读取磁盘上的更新，无需同步目录或导入导出。
+以磁盘上的岗位文件夹为准。例如同一份简历的两个文件分别保存在 `JSON/后端开发/实习.json` 和 `PDF/后端开发/实习.pdf`。未分类简历保存在两个目录的顶层。换浏览器时重新授权同一份「简历」目录即可读取分类。打开或切回网页即可读取磁盘更新。
 
 [查看 CLI 示例与排版参数 →](CLI.md)
 
@@ -55,7 +55,7 @@ npm ci
 npm run dev -- --port 5187
 ```
 
-打开 [localhost:5187](http://localhost:5187/)。执行 `npm test` 自动构建并运行 [14 组测试](run-tests.mjs)，覆盖排版、PDF、目录同步、移动端和异常恢复等场景。执行 `npm run build` 后，可把 `dist/` 部署到静态站点。
+打开 [localhost:5187](http://localhost:5187/)。执行 `npm test` 自动构建并运行 [15 组测试](run-tests.mjs)，覆盖排版、PDF、目录同步、移动端和异常恢复等场景。执行 `npm run build` 后，可把 `dist/` 部署到静态站点。
 
 <details>
 <summary><strong>源码导览</strong></summary>

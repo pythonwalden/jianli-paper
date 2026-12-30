@@ -9,14 +9,17 @@ import {
   Trash2,
 } from "lucide-react";
 import { fileKey, loadSetting, suggestedRole } from "./resume-files.js";
-export function useShelves(docs, fail) {
+export function useShelves(docs, fail, disk) {
   const [filter, select] = useState("*"),
     [state, set] = useState(() =>
       loadSetting("jianli.folders", { names: [], files: {} }),
     );
   const recent = loadSetting("jianli.recent", []);
-  const role = (d) => state.files[fileKey(d)] ?? suggestedRole(d);
-  const roles = [...new Set([...state.names, ...docs.map(role)])]
+  const role = (d) =>
+    disk ? d.source?.role || "" : (state.files[fileKey(d)] ?? suggestedRole(d));
+  const roles = [
+    ...new Set([...(disk ? disk.names : state.names), ...docs.map(role)]),
+  ]
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, "zh-CN"));
   const counts = new Map();
@@ -55,6 +58,12 @@ export function useShelves(docs, fail) {
       fail("请使用不同的岗位名称，最长 32 个字。");
       return;
     }
+    if (disk && !old)
+      return disk
+        .update({ from: "", to: name, docs: [], create: true })
+        .then((ok) => {
+          if (ok) select(name);
+        });
     if (old) replace(old, name);
     else if (write({ ...state, names: [...state.names, name] })) {
       select(name);
@@ -62,6 +71,18 @@ export function useShelves(docs, fail) {
     }
   }
   function replace(old, name) {
+    if (disk)
+      return disk
+        .update({
+          from: old,
+          to: name,
+          docs: docs.filter((d) => role(d) === old),
+          whole: true,
+          create: !!name,
+        })
+        .then((ok) => {
+          if (ok) select(name);
+        });
     const files = { ...state.files };
     for (const id in files) if (files[id] === old) files[id] = name;
     for (const d of docs) if (role(d) === old) files[fileKey(d)] = name;
@@ -122,7 +143,9 @@ export function useShelves(docs, fail) {
             onClick={() => {
               if (
                 confirm(
-                  "删除该分类？其中的简历会移至未分类，磁盘文件保持不变。",
+                  disk
+                    ? "删除该岗位文件夹？其中的 JSON 和 PDF 将移回各自的根目录。"
+                    : "删除该分类？其中的简历会移至未分类。",
                 )
               )
                 replace(filter, "");
@@ -153,11 +176,20 @@ export function useShelves(docs, fail) {
                 name.length > 32
               )
                 return fail("请更换岗位名称，最长 32 个字。");
+              if (disk)
+                return disk.update({
+                  from: role(d),
+                  to: name,
+                  docs: [d],
+                  create: true,
+                });
               write({
                 names: [...new Set([...state.names, name])],
                 files: { ...state.files, [fileKey(d)]: name },
               });
-            } else
+            } else if (disk)
+              return disk.update({ from: role(d), to: value, docs: [d] });
+            else
               write({
                 ...state,
                 files: { ...state.files, [fileKey(d)]: value },

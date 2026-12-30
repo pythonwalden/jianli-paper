@@ -102,7 +102,8 @@ export async function addDocs(records) {
   });
   return first ? focus(first) : active;
 }
-export const create = (data) => addDocs([make(data)]);
+export const create = (data, jobFolder = "") =>
+  addDocs([{ ...make(data), jobFolder }]);
 export async function addSnapshot(snapshot, data) {
   const record = {
     ...make(validate(data)),

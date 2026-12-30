@@ -8,8 +8,10 @@ const ready = () =>
   p.locator("nav .saved.complete").waitFor({ state: "attached" });
 const log = [];
 p.on("pageerror", (e) => log.push(e.message));
+let newRole = "平台研发";
 p.on("dialog", async (d) => {
-  if (d.type() === "prompt") await d.accept("平台研发");
+  if (d.type() === "prompt") await d.accept(newRole);
+  else if (d.type() === "confirm") await d.accept();
   else {
     log.push(d.message());
     await d.accept();
@@ -101,10 +103,49 @@ try {
   await click("我的简历");
   await p.locator(".doc-open").nth(4).waitFor();
   await p.getByTitle("新建岗位文件夹", { exact: true }).click();
+  const idle = () => p.locator('.lib-scroll[aria-busy="false"]').waitFor();
+  await p.getByTitle("平台研发", { exact: true }).waitFor();
+  await idle();
   await clickByTitle("全部简历");
-  await p.locator(".move-role select").first().selectOption("平台研发");
+  await p
+    .locator(".doc-card")
+    .filter({ hasText: "林知远的求职简历" })
+    .locator("select")
+    .selectOption("平台研发");
+  await idle();
   await clickByTitle("平台研发");
+  await p.locator(".doc-open").first().waitFor();
   assert.equal(await p.locator(".doc-open").count(), 1);
+  const checkPair = (role) =>
+    p.evaluate(
+      async ({ role, names }) => {
+        const root = await (
+          await navigator.storage.getDirectory()
+        ).getDirectoryHandle("简历");
+        for (const type of ["JSON", "PDF"]) {
+          const parent = await root.getDirectoryHandle(type),
+            dir = role ? await parent.getDirectoryHandle(role) : parent;
+          const f = await (await dir.getFileHandle(names[type][0])).getFile();
+          if (!f.size) throw Error("empty file");
+          if (role)
+            for await (const name of parent.keys())
+              if (name === f.name) throw Error("stale copy");
+        }
+      },
+      { role, names },
+    );
+  await checkPair("平台研发");
+  newRole = "技术研发";
+  await p.getByTitle("重命名岗位文件夹").click();
+  await p.getByTitle(newRole, { exact: true }).waitFor();
+  await idle();
+  await checkPair(newRole);
+  await p.evaluate(() => localStorage.clear());
+  await p.reload({ waitUntil: "domcontentloaded" });
+  await ready();
+  await click("我的简历");
+  await clickByTitle(newRole);
+  await p.locator(".doc-open").first().waitFor();
   const title = await p.locator(".doc-open b").innerText();
   await p.locator(".doc-open").click();
   await click("我的简历");
@@ -124,6 +165,11 @@ try {
         .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
   }
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await clickByTitle(newRole);
+  await p.getByTitle("删除岗位文件夹").click();
+  await idle();
+  await checkPair("");
   assert.deepEqual(log, []);
   console.log(
     "PASS mandatory setup, automatic folders, double-click caret, Ctrl+S, edit state, recents, role folders and responsive layout",

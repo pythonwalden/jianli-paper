@@ -1,5 +1,12 @@
 #!/usr/bin/env node
-import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  writeFile,
+  rename,
+  unlink,
+  stat,
+} from "node:fs/promises";
 import { resolve, join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
@@ -26,7 +33,7 @@ const help = `node cli.mjs [--file 简历.json] [--index 0] 命令
 patch 版本 修改.json --out 新版.json [--pdf 新版.pdf]  另存并检查
 new                       创建一份空白简历，不覆盖已有文件
 sync 目录                  旧版同步，off 清除目录配置
-catalog 目录              以此目录顶层简历 JSON 为主列表
+catalog 目录              扫描 JSON 根目录及岗位子目录
 remove 版本               将 --file 指定的目录简历移入历史归档
 versions                  列出本地简历和文件版本
 publish                   将当前版本单独发布到同步目录
@@ -87,6 +94,40 @@ async function main() {
     throw Error(help);
   if (!/\.json$/i.test(path)) throw Error("请使用 JSON 文件");
   const create = action === "new" || action === "init";
+  const rootPath = await catalogRoot(dir);
+  const pairedRoot =
+    rootPath && basename(rootPath).toUpperCase() === "JSON" ? rootPath : null;
+  if (!create && pairedRoot && source && dirname(path) === pairedRoot) {
+    const exists = await stat(path).catch((e) => {
+      if (e.code !== "ENOENT") throw e;
+      return null;
+    });
+    if (!exists) {
+      const matches = (await versions(dir)).items.filter(
+        (i) => basename(i.path) === basename(path),
+      );
+      if (matches.length > 1)
+        throw Error("多个岗位有同名简历，请指定包含岗位目录的路径");
+      if (matches.length === 1) path = matches[0].path;
+    }
+  }
+  const role =
+    pairedRoot && dirname(dirname(path)) === pairedRoot
+      ? basename(dirname(path))
+      : "";
+  const paired =
+    pairedRoot &&
+    dirname(path) === join(pairedRoot, role) &&
+    role !== "历史归档" &&
+    !role.startsWith(".");
+  const pairedPdf = paired
+    ? join(
+        dirname(pairedRoot),
+        "PDF",
+        role,
+        basename(path).replace(/\.json$/i, ".pdf"),
+      )
+    : null;
   const editing = ["set", "patch", "undo", "remove"].includes(action);
   if (
     editing &&
@@ -115,7 +156,11 @@ async function main() {
     }
     print(result);
   }
-  if (create) await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+  if (create) {
+    await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+    if (pairedPdf)
+      await mkdir(dirname(pairedPdf), { recursive: true, mode: 0o700 });
+  }
   const lock = (out ? resolve(out) : path) + ".lock",
     temp = path + "." + randomUUID() + ".tmp";
   if (editing) await writeFile(lock, "", { flag: "wx", mode: 0o600 });
@@ -174,6 +219,7 @@ async function main() {
         index,
         version,
         data: { ...data, person },
+        ...(paired ? { role, pdfPath: pairedPdf } : {}),
         hasPhoto: !!photo,
         hasWordmark: !!wordmark,
       });
@@ -202,7 +248,20 @@ async function main() {
       const dest = join(archive, basename(path));
       if ((await readFile(path, "utf8")) !== raw)
         throw Error("文件已更改，请重新读取");
-      await rename(path, dest);
+      const archivedPdf = pairedPdf && join(archive, basename(pairedPdf));
+      if (pairedPdf)
+        await rename(pairedPdf, archivedPdf).catch((e) => {
+          if (e.code !== "ENOENT") throw e;
+        });
+      try {
+        await rename(path, dest);
+      } catch (e) {
+        if (archivedPdf)
+          await rename(archivedPdf, pairedPdf).catch((err) => {
+            if (err.code !== "ENOENT") throw err;
+          });
+        throw e;
+      }
       print({ archived: dest, remaining: (await versions(dir)).items.length });
       return;
     }
@@ -267,16 +326,8 @@ async function main() {
     await writeFile(temp, next, { flag: "wx", mode: 0o600 });
     if ((await readFile(path, "utf8")) !== raw)
       throw Error("文件已更改，请重新读取");
-    if (
-      basename(dirname(path)).toUpperCase() === "JSON" &&
-      dirname(path) === (await catalogRoot(dir)) &&
-      docs.length === 1
-    ) {
-      const output = join(
-        dirname(dirname(path)),
-        "PDF",
-        basename(path).replace(/\.json$/i, ".pdf"),
-      );
+    if (paired && docs.length === 1) {
+      const output = pairedPdf;
       const readPdf = () =>
         readFile(output).catch((e) => {
           if (e.code !== "ENOENT") throw e;

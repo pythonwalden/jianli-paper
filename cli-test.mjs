@@ -62,7 +62,7 @@ try {
   assert.equal((await selected("pdf", output)).pages, 1);
   assert.equal((await readFile(output)).subarray(0, 5).toString(), "%PDF-");
   const root = join(dir, "JSON"),
-    src = join(root, "test.json");
+    src = join(root, "算法", "test.json");
   const base = await cli("--file", src, "new");
   await cli("catalog", root);
   const first = await cli(
@@ -82,11 +82,21 @@ try {
     "person.name",
     "第二版",
   );
-  assert.equal(second.pdf, join(dir, "PDF", "test.pdf"));
+  assert.equal(second.pdf, join(dir, "PDF", "算法", "test.pdf"));
   assert.equal((await readFile(second.pdf)).subarray(0, 5).toString(), "%PDF-");
   assert(!oldPdf.equals(await readFile(second.pdf)));
   assert.equal((await cli("versions")).items[0].version, second.version);
   assert.equal((await cli("--file", src, "get")).data.person.name, "第二版");
+  assert.equal((await cli("versions")).items[0].role, "算法");
+  assert.equal((await cli("--file", join(root, "test.json"), "get")).path, src);
+  await cli("--file", join(root, "产品", "test.json"), "new");
+  await assert.rejects(
+    cli("--file", join(root, "test.json"), "get"),
+    /多个岗位/,
+  );
+  await cli("--file", src, "remove", second.version);
+  assert.equal((await cli("versions")).items.length, 1);
+  await assert.rejects(readFile(second.pdf), /ENOENT/);
   console.log(
     "PASS standalone CLI, revision conflicts, field validation, multi-document backups, undo, check and PDF",
   );

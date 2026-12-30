@@ -17,12 +17,14 @@ node cli.mjs catalog "D:\我的资料\简历\JSON"
 node cli.mjs versions
 ~~~
 
-打开或切回网页即可读取磁盘上的更新，无需同步目录或导入导出。
+以磁盘上的岗位文件夹为准。例如同一份简历的两个文件分别保存在 `JSON/后端开发/实习.json` 和 `PDF/后端开发/实习.pdf`。未分类简历保存在两个目录的顶层。换浏览器时重新授权同一份「简历」目录即可读取分类。打开或切回网页即可读取磁盘更新。
+
+catalog 指向 JSON 总目录。versions 扫描顶层和下一层岗位目录，返回每份简历的 role、path 和 pdfPath。pdfPath 是配对路径，文件可能尚未导出。旧顶层路径不存在时，CLI 只在文件名唯一时尝试定位。若有同名简历，请指定完整岗位路径。remove 会把原件和存在的同名 PDF 一起移入历史归档。
 
 ### 编辑简历
 
 ~~~powershell
-$file = "D:\我的资料\简历\JSON\技术岗.json"
+$file = "D:\我的资料\简历\JSON\后端开发\实习.json"
 $doc = node cli.mjs --file $file get | ConvertFrom-Json
 node cli.mjs --file $file patch $doc.version 修改.json
 node cli.mjs --file $file check

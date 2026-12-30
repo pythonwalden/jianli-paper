@@ -7,7 +7,7 @@ import {
   readdir,
   stat,
 } from "node:fs/promises";
-import { join, resolve, basename } from "node:path";
+import { join, resolve, basename, dirname } from "node:path";
 import { validate } from "./library.js";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -114,30 +114,53 @@ export async function versions(dir, target) {
   const root = target ? resolve(target) : await catalogRoot(dir);
   if (root && basename(root).toUpperCase() === "JSON") {
     const items = [];
-    for (const f of await readdir(root, { withFileTypes: true })) {
-      if (
-        !f.isFile() ||
-        !f.name.match(/\.json$/i) ||
-        f.name.endsWith(".jianli.json")
-      )
-        continue;
-      const path = join(root, f.name);
-      try {
-        const raw = await readFile(path, "utf8"),
-          x = JSON.parse(raw.replace(/^\uFEFF/, ""));
-        if (x.documents && (x.documents.length !== 1 || x.documents[0].deleted))
+    const roles = [
+      "",
+      ...(await readdir(root, { withFileTypes: true }))
+        .filter(
+          (f) =>
+            f.isDirectory() && f.name !== "历史归档" && !f.name.startsWith("."),
+        )
+        .map((f) => f.name),
+    ];
+    for (const role of roles) {
+      for (const f of await readdir(join(root, role), {
+        withFileTypes: true,
+      })) {
+        if (
+          !f.isFile() ||
+          !f.name.match(/\.json$/i) ||
+          f.name.endsWith(".jianli.json")
+        )
           continue;
-        const data = validate(x.documents ? x.documents[0].data : x);
-        items.push({
-          path,
-          sourceFile: path,
-          time: (await stat(path)).mtimeMs,
-          source: "file",
-          title: data.title,
-          version: versionOf(raw, 0),
-        });
-      } catch (e) {
-        items.push({ path, error: e.message, time: 0 });
+        const path = join(root, role, f.name);
+        try {
+          const raw = await readFile(path, "utf8"),
+            x = JSON.parse(raw.replace(/^\uFEFF/, ""));
+          if (
+            x.documents &&
+            (x.documents.length !== 1 || x.documents[0].deleted)
+          )
+            continue;
+          const data = validate(x.documents ? x.documents[0].data : x);
+          items.push({
+            path,
+            sourceFile: path,
+            role,
+            pdfPath: join(
+              dirname(root),
+              "PDF",
+              role,
+              f.name.replace(/\.json$/i, ".pdf"),
+            ),
+            time: (await stat(path)).mtimeMs,
+            source: "file",
+            title: data.title,
+            version: versionOf(raw, 0),
+          });
+        } catch (e) {
+          items.push({ path, role, error: e.message, time: 0 });
+        }
       }
     }
     if (target) {

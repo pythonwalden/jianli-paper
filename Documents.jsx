@@ -13,10 +13,11 @@ import {
 import * as lib from "./library";
 import { useShelves } from "./Shelves.jsx";
 import { chooseRoot } from "./StartFolder";
-import { workspace } from "./original";
+import { workspace, changeRole, diskRoles } from "./original";
 import { pdfFolder } from "./destination";
 import { FolderOpen } from "lucide-react";
 import {
+  exclusive,
   openWorkspace,
   catalogIds,
   syncFolder,
@@ -199,6 +200,7 @@ export function Library({ data, close, manage, commit, naming }) {
   const [more, showMore] = useState(false);
   const [folder, setFolder] = useState(null);
   const [paused, pause] = useState(false);
+  const [jobNames, setJobNames] = useState([]);
   const [pending, setPending] = useState(false);
   const [ids, setIds] = useState(null);
   const [docs, set] = useState([]),
@@ -209,6 +211,7 @@ export function Library({ data, close, manage, commit, naming }) {
       const dir = await syncFolder();
       setFolder(dir);
       setLocal(!!(await workspace()));
+      setJobNames(await diskRoles());
       if (dir) {
         const { warning } = await synchronize();
         fail(warning || "");
@@ -253,6 +256,7 @@ export function Library({ data, close, manage, commit, naming }) {
       } else await enableSync(dir);
       setFolder(dir);
       setLocal(!!(await workspace()));
+      setJobNames(await diskRoles());
       const { latest, warning } = await synchronize();
       pause(false);
       fail(warning || "");
@@ -288,14 +292,42 @@ export function Library({ data, close, manage, commit, naming }) {
       ? d.deleted
       : !d.deleted && (!selectedIds || selectedIds.has(d.id) !== other),
   );
-  const shelves = useShelves(matching, fail);
+  async function updateRoles(action) {
+    if (pending) return false;
+    setPending(true);
+    try {
+      await exclusive(() => changeRole(action));
+      await reload();
+      return true;
+    } catch (e) {
+      await reload();
+      fail(e.message || "无法修改岗位目录");
+      return false;
+    } finally {
+      setPending(false);
+    }
+  }
+  const shelves = useShelves(
+    matching,
+    fail,
+    local ? { names: jobNames, update: updateRoles } : null,
+  );
   const items = home ? shelves.items : matching;
   return (
     <Modal title="我的简历" close={close} wide>
       <div className="lib-actions">
         <button
           className="primary"
-          onClick={() => manage(() => lib.create(lib.blank()))}
+          onClick={() =>
+            manage(() =>
+              lib.create(
+                lib.blank(),
+                local && jobNames.includes(shelves.filter)
+                  ? shelves.filter
+                  : "",
+              ),
+            )
+          }
         >
           <Plus />
           新建简历
@@ -407,7 +439,7 @@ export function Library({ data, close, manage, commit, naming }) {
           ),
         )}
       </div>
-      <div className="lib-scroll">
+      <div className="lib-scroll" aria-busy={pending}>
         {error && <p className="danger">{error}</p>}
         {home || trash || other ? (
           <div className={home ? "shelves" : ""}>
@@ -504,10 +536,13 @@ export function Library({ data, close, manage, commit, naming }) {
                             title="复制简历"
                             onClick={() =>
                               manage(() =>
-                                lib.create({
-                                  ...d.data,
-                                  title: d.data.title + " · 副本",
-                                }),
+                                lib.create(
+                                  {
+                                    ...d.data,
+                                    title: d.data.title + " · 副本",
+                                  },
+                                  local ? d.source?.role : "",
+                                ),
                               )
                             }
                           >
@@ -595,7 +630,7 @@ export function Library({ data, close, manage, commit, naming }) {
       <footer>
         <small>
           {local
-            ? "保存会覆盖同名 JSON 和 PDF，网页草稿在「其他版本」中。"
+            ? "岗位分类对应本机文件夹，调整分类会同时移动 JSON 和 PDF。"
             : ids
               ? "简历按本地目录显示。网页草稿和旧快照在「其他版本」中。"
               : folder || current?.snapshot

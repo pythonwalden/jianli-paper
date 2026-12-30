@@ -1,6 +1,8 @@
 // Use the original file identity across edits, including external CLI writes.
 export const fileKey = (d) =>
-  d.source ? d.source.folder + "/" + d.source.name : d.id;
+  d?.source
+    ? [d.source.folder, d.source.role, d.source.name].filter(Boolean).join("/")
+    : d?.id;
 export function loadSetting(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
