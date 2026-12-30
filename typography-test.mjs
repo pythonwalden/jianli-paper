@@ -65,6 +65,9 @@ async function open(data) {
     (data) => localStorage.setItem("jianli-paper-v1", JSON.stringify(data)),
     data,
   );
+  await p.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await p.goto(url);
   await p.waitForSelector("article");
   await settle(p);
@@ -115,7 +118,7 @@ try {
     await p.getByLabel(label, { exact: true }).fill(String(custom.style[key]));
   }
   await p.getByLabel("照片位置").selectOption("right");
-  await p.getByText("已保存至本地", { exact: true }).waitFor();
+  await p.getByText("已保存至本地浏览器", { exact: true }).waitFor();
   await p.reload();
   await p.waitForSelector("article");
   await settle(p);
@@ -131,7 +134,7 @@ try {
     );
   await p.getByText("恢复本预设参数").click();
   assert.equal(
-    await p.getByRole("slider", { name: "条目间距" }).inputValue(),
+    await p.getByRole("slider", { name: "段落间距" }).inputValue(),
     "5",
   );
   await p.close();

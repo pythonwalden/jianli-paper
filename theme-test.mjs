@@ -27,6 +27,9 @@ try {
   const p = await b.newPage({ viewport: { width: 1440, height: 980 } });
   p.setDefaultTimeout(15000);
   p.on("pageerror", (e) => console.error(e.message));
+  await p.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await p.goto(process.argv[2] || "http://localhost:5187/", { timeout: 60000 });
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   const search = (q) => p.getByLabel("搜索配色").fill(q);
@@ -65,7 +68,7 @@ try {
   await (await dl).saveAs("tmp/brand.pdf");
   await p
     .locator(".saved")
-    .filter({ hasText: "已保存至本地" })
+    .filter({ hasText: "已保存至本地浏览器" })
     .waitFor({ state: "attached" });
   await p.reload();
   await p.getByLabel("选择美团配色").waitFor();

@@ -57,10 +57,10 @@ export const labels = {
 export const dimensions = {
   titleSize: ["经历标题", 11, 22, 0.5],
   dateSize: ["日期", 10, 18, 0.5],
-  itemGap: ["条目间距", 0, 14, 1],
-  entryGap: ["经历间距", 0, 24, 1],
+  itemGap: ["段落间距", 0, 14, 1],
+  entryGap: ["经历之间", 0, 24, 1],
   photoWidth: ["照片宽度", 56, 120, 2],
-  headerGap: ["页眉间距", 6, 32, 1],
+  headerGap: ["个人信息横向间距", 6, 32, 1],
 };
 export function applyPreset(current, preset) {
   if (!Object.hasOwn(presets, preset)) throw Error("无效的排版预设");

@@ -13,7 +13,11 @@ try {
     await d.accept();
   });
   await p.addInitScript(() => {
-    window.showDirectoryPicker = async () => navigator.storage.getDirectory();
+    const storage = navigator.storage;
+    const dir = storage.getDirectory.bind(storage);
+    storage.getDirectory = async () =>
+      (await dir()).getDirectoryHandle("简历", { create: true });
+    window.showDirectoryPicker = async () => storage.getDirectory();
   });
   await p.goto(process.argv[2]);
   const data = {
@@ -50,8 +54,7 @@ try {
     }
   }, data);
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
-  await click("我的简历");
-  await click("打开简历文件夹");
+  await click("选择保存位置");
   const save = p
     .locator("nav")
     .getByRole("button", { name: "保存", exact: true });

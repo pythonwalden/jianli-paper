@@ -139,8 +139,7 @@ export async function saveOriginal(doc, render) {
   }
   const json = await optional(dir, source.name);
   if (!json) conflict();
-  const old = await json.getFile(),
-    backupJSON = await old.arrayBuffer();
+  const old = await json.getFile();
   if ((await digest(old)) !== source.hash) conflict();
   const previous = JSON.parse(await old.text());
   const item = previous.documents?.[0] || { data: previous };

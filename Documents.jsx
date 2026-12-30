@@ -11,6 +11,8 @@ import {
   ArchiveRestore,
 } from "lucide-react";
 import * as lib from "./library";
+import { useShelves } from "./Shelves.jsx";
+import { chooseRoot } from "./StartFolder";
 import { workspace } from "./original";
 import { pdfFolder } from "./destination";
 import { FolderOpen } from "lucide-react";
@@ -239,13 +241,16 @@ export function Library({ data, close, manage, commit, naming }) {
     setPending(true);
     try {
       const dir =
-        (!replace && folder) ||
-        (await window.showDirectoryPicker({
-          id: direct || local ? "jianli-folder" : "jianli-versions",
-          mode: "readwrite",
-        }));
-      if (direct || local) await openWorkspace(dir);
-      else await enableSync(dir);
+        local && replace
+          ? await chooseRoot()
+          : (!replace && folder) ||
+            (await window.showDirectoryPicker({
+              id: direct || local ? "jianli-folder" : "jianli-versions",
+              mode: "readwrite",
+            }));
+      if (direct || local) {
+        if (!(local && replace)) await openWorkspace(dir);
+      } else await enableSync(dir);
       setFolder(dir);
       setLocal(!!(await workspace()));
       const { latest, warning } = await synchronize();
@@ -278,11 +283,13 @@ export function Library({ data, close, manage, commit, naming }) {
     trash = tab === "回收站";
   const other = tab === "其他版本";
   const selectedIds = ids && new Set(ids);
-  const items = docs.filter((d) =>
+  const matching = docs.filter((d) =>
     trash
       ? d.deleted
       : !d.deleted && (!selectedIds || selectedIds.has(d.id) !== other),
   );
+  const shelves = useShelves(matching, fail);
+  const items = home ? shelves.items : matching;
   return (
     <Modal title="我的简历" close={close} wide>
       <div className="lib-actions">
@@ -363,6 +370,10 @@ export function Library({ data, close, manage, commit, naming }) {
                 onClick={async () => {
                   try {
                     await stopSync();
+                    if (local) {
+                      window.location.reload();
+                      return;
+                    }
                     setFolder(null);
                     setLocal(false);
                     setIds(null);
@@ -381,6 +392,12 @@ export function Library({ data, close, manage, commit, naming }) {
           )}
         </div>
       )}
+      {typeof window.showDirectoryPicker !== "function" && (
+        <div className="browser-limit">
+          当前浏览器不支持选择目录。草稿仅存在浏览器中，请下载备份。使用桌面版
+          Chrome 或 Edge 可同时保存 JSON 和 PDF。
+        </div>
+      )}
       <div className="lib-tabs">
         {["简历", ...(ids ? ["其他版本"] : []), "历史版本", "回收站"].map(
           (t) => (
@@ -393,120 +410,145 @@ export function Library({ data, close, manage, commit, naming }) {
       <div className="lib-scroll">
         {error && <p className="danger">{error}</p>}
         {home || trash || other ? (
-          <div className="cards">
-            {items.map((d) => (
-              <div
-                data-snapshot={d.snapshot || undefined}
-                className={"doc-card " + (d.id === current?.id ? "active" : "")}
-                key={d.id}
-              >
-                <button
-                  className="doc-open"
-                  disabled={trash}
-                  onClick={() => manage(() => lib.openDoc(d.id))}
-                >
+          <div className={home ? "shelves" : ""}>
+            {home && shelves.tree}
+            <div className="shelf-main">
+              {home && shelves.heading}
+              <div className="cards" key={home ? shelves.filter : tab}>
+                {items.map((d) => (
                   <div
-                    className="mini"
-                    style={{ "--mini": d.data.style.color }}
+                    data-snapshot={d.snapshot || undefined}
+                    className={
+                      "doc-card " + (d.id === current?.id ? "active" : "")
+                    }
+                    key={d.id}
                   >
-                    {d.data.person.name || "姓名"}
-                    {d.data.sections
-                      .filter((s) => !s.hidden)
-                      .slice(0, 3)
-                      .map((s, i) => (
-                        <div key={i}>{s.title}</div>
-                      ))}
-                  </div>
-                  <div>
-                    <b>{d.data.title || "未命名"}</b>
-                    <small>
-                      {d.id === current?.id ? "当前 · " : ""}
-                      {d.source
-                        ? d.source.name + " · "
-                        : d.snapshot
-                          ? "留档 · "
-                          : ""}
-                      {new Date(d.time).toLocaleString("zh-CN")}
-                    </small>
-                  </div>
-                </button>
-                <div className="card-actions">
-                  {trash ? (
-                    <>
-                      <button
-                        onClick={() =>
-                          manage(() => refresh(() => lib.recycle(d, "restore")))
-                        }
+                    <button
+                      className="doc-open"
+                      disabled={trash}
+                      onClick={() => manage(() => lib.openDoc(d.id))}
+                    >
+                      <div
+                        className="mini"
+                        style={{ "--mini": d.data.style.color }}
                       >
-                        <ArchiveRestore />
-                        还原
-                      </button>
-                      <button
-                        className="danger"
-                        onClick={() =>
-                          confirm("永久删除该简历及历史版本？无法撤销。") &&
-                          manage(() => refresh(() => lib.recycle(d, "purge")))
-                        }
-                      >
-                        永久删除
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      {!d.snapshot && (
-                        <button
-                          title="重命名"
-                          onClick={() =>
-                            manage(async () => {
-                              const title = prompt(
-                                "简历名称",
-                                d.data.title,
-                              )?.trim();
-                              if (!title) return;
-                              return lib.rename(d, title);
-                            })
-                          }
-                        >
-                          <Pencil />
-                        </button>
+                        {d.data.person.name || "姓名"}
+                        {d.data.sections
+                          .filter((s) => !s.hidden)
+                          .slice(0, 3)
+                          .map((s, i) => (
+                            <div key={i}>{s.title}</div>
+                          ))}
+                      </div>
+                      <div>
+                        <b>{d.data.title || "未命名"}</b>
+                        <small>
+                          {d.id === current?.id ? "当前 · " : ""}
+                          {d.source
+                            ? d.source.name === d.data.title + ".json"
+                              ? ""
+                              : d.source.name + " · "
+                            : d.snapshot
+                              ? "留档 · "
+                              : ""}
+                          {new Date(d.time).toLocaleString("zh-CN")}
+                        </small>
+                      </div>
+                    </button>
+                    <div className="card-actions">
+                      {home && shelves.picker(d)}
+                      {trash ? (
+                        <>
+                          <button
+                            onClick={() =>
+                              manage(() =>
+                                refresh(() => lib.recycle(d, "restore")),
+                              )
+                            }
+                          >
+                            <ArchiveRestore />
+                            还原
+                          </button>
+                          <button
+                            className="danger"
+                            onClick={() =>
+                              confirm("永久删除该简历及历史版本？无法撤销。") &&
+                              manage(() =>
+                                refresh(() => lib.recycle(d, "purge")),
+                              )
+                            }
+                          >
+                            永久删除
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {!d.snapshot && (
+                            <button
+                              title="重命名"
+                              onClick={() =>
+                                manage(async () => {
+                                  const title = prompt(
+                                    "简历名称",
+                                    d.data.title,
+                                  )?.trim();
+                                  if (!title) return;
+                                  return lib.rename(d, title);
+                                })
+                              }
+                            >
+                              <Pencil />
+                            </button>
+                          )}
+                          <button
+                            title="复制简历"
+                            onClick={() =>
+                              manage(() =>
+                                lib.create({
+                                  ...d.data,
+                                  title: d.data.title + " · 副本",
+                                }),
+                              )
+                            }
+                          >
+                            <Copy />
+                          </button>
+                          <button
+                            title="导出 JSON"
+                            onClick={() =>
+                              lib.backup([{ data: d.data }], d.data.title)
+                            }
+                          >
+                            <Download />
+                          </button>
+                          {!d.source || !d.snapshot ? (
+                            <button
+                              title="移至回收站"
+                              onClick={() =>
+                                manage(() =>
+                                  refresh(() => lib.recycle(d, "trash")),
+                                )
+                              }
+                            >
+                              <Trash2 />
+                            </button>
+                          ) : null}
+                        </>
                       )}
-                      <button
-                        title="复制简历"
-                        onClick={() =>
-                          manage(() =>
-                            lib.create({
-                              ...d.data,
-                              title: d.data.title + " · 副本",
-                            }),
-                          )
-                        }
-                      >
-                        <Copy />
-                      </button>
-                      <button
-                        title="导出 JSON"
-                        onClick={() =>
-                          lib.backup([{ data: d.data }], d.data.title)
-                        }
-                      >
-                        <Download />
-                      </button>
-                      {!d.source || !d.snapshot ? (
-                        <button
-                          title="移至回收站"
-                          onClick={() =>
-                            manage(() => refresh(() => lib.recycle(d, "trash")))
-                          }
-                        >
-                          <Trash2 />
-                        </button>
-                      ) : null}
-                    </>
-                  )}
-                </div>
+                    </div>
+                  </div>
+                ))}
+                {!items.length && (
+                  <p className="empty-shelf">
+                    {trash
+                      ? "回收站为空"
+                      : home && matching.length
+                        ? "这里还没有简历。可在「全部简历」中通过卡片上的文件夹菜单移入。"
+                        : "暂无简历"}
+                  </p>
+                )}
               </div>
-            ))}
-            {!items.length && <p>{trash ? "回收站为空" : "暂无简历"}</p>}
+            </div>
           </div>
         ) : (
           <>

@@ -9,6 +9,9 @@ const setup = async (p) => {
   p.on("pageerror", (e) => {
     throw e;
   });
+  await p.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await p.goto(url, { timeout: 40000 });
   await p.waitForSelector("article");
 };
@@ -17,7 +20,7 @@ const click = (p, n) =>
 const settled = (p) =>
   p
     .locator(".saved")
-    .filter({ hasText: "已保存至本地" })
+    .filter({ hasText: "已保存至本地浏览器" })
     .waitFor({ state: "attached" });
 const change = async (p, n) => {
   await click(p, "基本信息");
@@ -210,7 +213,7 @@ try {
   assert.match(await p.locator(".audit").innerText(), /手机号/);
   await click(p, "关闭");
   await p.getByLabel("正文", { exact: true }).press("End");
-  await p.getByLabel("行间距", { exact: true }).press("End");
+  await p.getByLabel("正文行高", { exact: true }).press("End");
   await p.waitForTimeout(200);
   assert((await p.locator(".sheet").count()) > 1);
   await click(p, "一页优化");
@@ -245,7 +248,7 @@ try {
     }
     requestAnimationFrame(tick);
   });
-  const box = await e.getByLabel("模块间距", { exact: true }).boundingBox();
+  const box = await e.getByLabel("模块标题上方", { exact: true }).boundingBox();
   await e.mouse.move(box.x + 8, box.y + 2);
   await e.mouse.down();
   await e.mouse.move(box.x + box.width - 6, box.y + 2, { steps: 55 });

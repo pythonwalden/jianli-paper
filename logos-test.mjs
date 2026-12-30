@@ -6,6 +6,9 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 960 },
   });
+  await page.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await page.goto(process.argv[2] || "http://localhost:5187/");
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();

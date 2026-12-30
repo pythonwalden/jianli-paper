@@ -69,11 +69,12 @@ function linked(text, key, style, href) {
 }
 const tokens =
   /\*\*|\[(?:\/?(?:i|u|b)|color=#[\da-fA-F]{6}|\/color|link=[^\]\n]{1,1500}|\/link)\]/g;
-export function ResumeLine({ item, line, className = "" }) {
+export function ResumeLine({ item, paragraph, line, className = "" }) {
   const bullet = line.startsWith("- ");
   return (
     <div
       data-item={item}
+      data-paragraph={paragraph}
       className={bullet ? className + " bullet" : className}
     >
       {bullet && <span className="bullet-dot" aria-hidden="true" />}

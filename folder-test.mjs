@@ -5,10 +5,19 @@ try {
   const p = await browser.newPage({ viewport: { width: 1360, height: 880 } });
   p.setDefaultTimeout(25000);
   await p.addInitScript(() => {
-    window.showDirectoryPicker = async () =>
+    window.showDirectoryPicker = undefined;
+    const picker = async () =>
       (await navigator.storage.getDirectory()).getDirectoryHandle("简历导出", {
         create: true,
       });
+    // Existing browser-only session gains access to a picker after boot.
+    const watch = new MutationObserver(() => {
+      if (document.querySelector("nav")) {
+        window.showDirectoryPicker = picker;
+        watch.disconnect();
+      }
+    });
+    watch.observe(document, { childList: true, subtree: true });
   });
   await p.goto(process.argv[2] || "http://localhost:5187/");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();

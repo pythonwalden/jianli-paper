@@ -31,6 +31,9 @@ try {
       }),
     ),
   );
+  await p.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await p.goto(url);
   await p.waitForSelector("article");
   assert.equal(await p.locator("article strong").first().innerText(), "测试𠮷");
@@ -49,13 +52,11 @@ try {
   await click("我的简历");
   await click("更多");
   p.once("dialog", (d) => d.accept());
-  await p
-    .locator(".lib-actions input")
-    .setInputFiles({
-      name: "bad.json",
-      mimeType: "application/json",
-      buffer: Buffer.from('{"documents":[{"data":{"title":"bad"}}]}'),
-    });
+  await p.locator(".lib-actions input").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"documents":[{"data":{"title":"bad"}}]}'),
+  });
   await p.waitForTimeout(250);
   assert.equal(await p.locator(".doc-card").count(), 1);
   await click("关闭");
@@ -79,6 +80,9 @@ try {
     assert.deepEqual(clipped, [], String(width));
   }
   const q = await b.newPage();
+  await q.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await q.goto(url);
   await q.waitForSelector("article");
   await q.route("**/serif-400-v1.ttf", (r) => r.abort());

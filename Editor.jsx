@@ -36,6 +36,7 @@ async function resize(file) {
 }
 export default function Editor({
   targetItem,
+  caret,
   initial,
   index,
   close: exit,
@@ -50,8 +51,11 @@ export default function Editor({
     const pane = fields.current;
     const item = pane?.querySelectorAll(".item")[Number(targetItem)];
     if (!item) return;
-    pane.scrollTop +=
-      item.getBoundingClientRect().top - pane.getBoundingClientRect().top - 10;
+    if (!caret)
+      pane.scrollTop +=
+        item.getBoundingClientRect().top -
+        pane.getBoundingClientRect().top -
+        10;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
       item.animate(
         [{ backgroundColor: "#e9f1ff" }, { backgroundColor: "transparent" }],
@@ -71,6 +75,22 @@ export default function Editor({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+  React.useEffect(() => {
+    const shortcut = (e) => {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "s" &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!ask && !e.repeat && !e.isComposing) save(s, true);
+      }
+    };
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  });
   const change = (patch) => set((prev) => ({ ...prev, ...patch }));
   const update = (i, patch) =>
     change({
@@ -403,6 +423,7 @@ export default function Editor({
                           </>
                         )}
                         <FormatField
+                          caret={Number(targetItem) === i ? caret : null}
                           value={r.body}
                           rows={s.type === "edu" ? 2 : 5}
                           onChange={(body) => update(i, { body })}

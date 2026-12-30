@@ -8,7 +8,7 @@ import {
   RemoveFormatting,
 } from "lucide-react";
 import { Schema, Slice } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
+import { TextSelection, EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import { history, undo, redo } from "prosemirror-history";
 import { keymap } from "prosemirror-keymap";
@@ -218,7 +218,7 @@ function apply(view, k, value) {
   dispatch(tr);
 }
 
-export function FormatField({ value, onChange, rows }) {
+export function FormatField({ value, onChange, rows, caret }) {
   const host = useRef(null),
     editor = useRef(null),
     last = useRef(value),
@@ -286,6 +286,21 @@ export function FormatField({ value, onChange, rows }) {
       },
     });
     editor.current = view;
+    if (caret) {
+      const doc = view.state.doc;
+      let at = 1;
+      for (let i = 0; i < caret.paragraph && i < doc.childCount - 1; i++)
+        at += doc.child(i).nodeSize;
+      at += Math.min(
+        caret.offset,
+        doc.child(Math.min(caret.paragraph, doc.childCount - 1)).content.size,
+      );
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, at)));
+      view.focus();
+      requestAnimationFrame(() => {
+        if (!view.isDestroyed) view.dispatch(view.state.tr.scrollIntoView());
+      });
+    }
     return () => view.destroy();
   }, []);
   // Moving and deleting entries can reuse the React component for a different row.

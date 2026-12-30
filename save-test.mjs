@@ -6,6 +6,9 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage();
   p.setDefaultTimeout(18000);
+  await p.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await p.goto(process.argv[2] || "http://localhost:5187/");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await p.waitForSelector("article");

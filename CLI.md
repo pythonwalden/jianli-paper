@@ -6,12 +6,14 @@ Codex 在项目目录直接执行命令。无需配对、启动服务或打开�
 
 ## 快速开始
 
-在桌面版 Chrome 或 Edge 的「我的简历」中点「打开简历文件夹」，选择私有根目录，例如 D:\我的简历。简页直接从 **JSON** 子目录列出可编辑原件。点击预览中的项目标题或正文，编辑器会定位到该条目。编辑后先在浏览器暂存，点击右上角「保存」才会覆盖 **JSON** 和 **PDF** 中的同名文件。若外部改动了原件，请重新打开最新版。未授权文件夹时仍可使用浏览器草稿和 PDF 下载。
+首次使用桌面版 Chrome 或 Edge 时，先选择保存位置。选中 D:\我的资料 后，简页会建立 **简历\JSON** 和 **简历\PDF**。直接选择已有的「简历」文件夹会复用原目录。取消选择会留在设置页。浏览器可能要求重新授权。不支持目录选择的浏览器只能保存浏览器草稿和手动下载文件。
+
+在 A4 预览中单击项目可定位条目，双击正文可直接放置光标。点击右上角「保存」或按 **Ctrl + S**（Mac 使用 **⌘ + S**），即可更新同名 JSON 和 PDF。在编辑弹窗中使用快捷键也会提交本次编辑。看到「未保存」时，最近修改只在浏览器草稿里。
 
 CLI 使用同一目录。首次配置时把下面的路径替换为本机路径。
 
 ~~~powershell
-node cli.mjs catalog "D:\我的简历\JSON"
+node cli.mjs catalog "D:\我的资料\简历\JSON"
 node cli.mjs versions
 ~~~
 
@@ -20,7 +22,7 @@ node cli.mjs versions
 ### 编辑简历
 
 ~~~powershell
-$file = "D:\我的简历\JSON\技术岗.json"
+$file = "D:\我的资料\简历\JSON\技术岗.json"
 $doc = node cli.mjs --file $file get | ConvertFrom-Json
 node cli.mjs --file $file patch $doc.version 修改.json
 node cli.mjs --file $file check

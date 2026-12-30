@@ -49,14 +49,39 @@ function Contacts({ info }) {
 }
 function Content({ data, edit }) {
   let { person: p, sections } = data;
+  const clickTimer = useRef();
+  React.useEffect(() => () => clearTimeout(clickTimer.current), [edit, data]);
+  function activate(e, index) {
+    if (!edit) return;
+    clearTimeout(clickTimer.current);
+    const item = e.target.closest("[data-item]")?.dataset.item;
+    const line = e.target.closest("[data-paragraph]");
+    if (!line || !e.detail || e.nativeEvent.pointerType === "touch")
+      return edit(index, item);
+    if (e.detail === 1) {
+      clickTimer.current = setTimeout(() => edit(index, item), 225);
+      return;
+    }
+    const pos = document.caretPositionFromPoint?.(e.clientX, e.clientY);
+    const caret = pos
+      ? null
+      : document.caretRangeFromPoint?.(e.clientX, e.clientY);
+    const node = pos?.offsetNode || caret?.startContainer;
+    let offset = 0;
+    if (node && line.contains(node)) {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      range.setEnd(node, pos?.offset ?? caret.startOffset);
+      offset = range.toString().length;
+    }
+    edit(index, item, { paragraph: Number(line.dataset.paragraph), offset });
+  }
   function block(index, content) {
     return (
       <section
         data-block={index}
         key={index}
-        onClick={(e) =>
-          edit?.(index, e.target.closest("[data-item]")?.dataset.item)
-        }
+        onClick={(e) => activate(e, index)}
       >
         {edit && (
           <button className="edit">
@@ -135,6 +160,7 @@ function Content({ data, edit }) {
                       .map((l, k) => (
                         <ResumeLine
                           item={j}
+                          paragraph={k}
                           className={
                             j && !k && !(r.title || r.date || r.sub || r.city)
                               ? "unit line new-item"

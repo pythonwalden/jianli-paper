@@ -24,10 +24,19 @@ try {
   p.setDefaultTimeout(18000);
   p.on("pageerror", (e) => console.log("page error", e.message));
   await p.addInitScript(() => {
-    window.showDirectoryPicker = async () =>
+    window.showDirectoryPicker = undefined;
+    const picker = async () =>
       (await navigator.storage.getDirectory()).getDirectoryHandle("versions", {
         create: true,
       });
+    // Existing browser-only session gains access to a picker after boot.
+    const watch = new MutationObserver(() => {
+      if (document.querySelector("nav")) {
+        window.showDirectoryPicker = picker;
+        watch.disconnect();
+      }
+    });
+    watch.observe(document, { childList: true, subtree: true });
   });
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();

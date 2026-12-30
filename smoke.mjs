@@ -19,6 +19,9 @@ try {
     (e) => e.type() === "error" && console.log(e.text().slice(0, 550)),
   );
   p.setDefaultTimeout(12000);
+  await p.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await p.goto(process.argv[2] || "http://localhost:5187/", { timeout: 60000 });
   await p.waitForSelector(".sheet");
   await p.evaluate(() =>
@@ -62,7 +65,7 @@ try {
   await click("保存");
   await p
     .locator(".saved")
-    .filter({ hasText: "已保存至本地" })
+    .filter({ hasText: "已保存至本地浏览器" })
     .waitFor({ state: "attached" });
   await p.reload();
   await p.waitForSelector("article");

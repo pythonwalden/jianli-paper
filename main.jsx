@@ -74,7 +74,17 @@ import { Sparkles, FileCheck2, Settings2 } from "lucide-react";
 import * as library from "./library";
 import { saveOriginal, workspace } from "./original";
 import { exclusive, mirrorDraft, synchronize } from "./sync";
+import StartFolder from "./StartFolder";
+import "./local.css";
 import { missing } from "./text";
+const spacing = {
+  line: "同一段内自动换行的行高，以字号为基准",
+  itemGap: "同一经历内，回车分段增加的空白",
+  entryGap: "相邻项目、公司或学校之间的空白",
+  gap: "每个模块标题上方的留白",
+  pad: "每页四周的留白",
+  headerGap: "照片、个人信息与校徽的水平距离",
+};
 function App({ record, syncMessage }) {
   const [calibri, setCalibri] = useState(null);
   useEffect(() => {
@@ -93,6 +103,7 @@ function App({ record, syncMessage }) {
     [message, notify] = useState(syncMessage || ""),
     [panel, panelTo] = useState(""),
     [editor, edit] = useState(null),
+    [caret, setCaret] = useState(null),
     [targetItem, setTargetItem] = useState(),
     [preview, show] = useState(false),
     [drawer, open] = useState(""),
@@ -120,6 +131,7 @@ function App({ record, syncMessage }) {
     lastEdit = useRef({}),
     lock = useRef(false);
   function switchDoc(doc) {
+    setDisk("");
     past.current = [];
     future.current = [];
     lastEdit.current = {};
@@ -188,6 +200,7 @@ function App({ record, syncMessage }) {
       lastEdit.current.key === key &&
       Date.now() - lastEdit.current.time < 900;
     lastEdit.current = { key, time: Date.now() };
+    setDisk("");
     status("saving");
     queue.current = queue.current
       .then(async () => {
@@ -269,6 +282,17 @@ function App({ record, syncMessage }) {
   }
   useEffect(() => {
     function handle(e) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "s"
+      ) {
+        e.preventDefault();
+        if (!e.repeat && !e.isComposing && editor === null && !panel && !busy)
+          requestSave();
+        return;
+      }
       if (editor !== null || panel || busy) return;
       if (e.key === "Escape") {
         show(false);
@@ -303,7 +327,8 @@ function App({ record, syncMessage }) {
       },
       key,
     );
-  const start = React.useCallback((i, item) => {
+  const start = React.useCallback((i, item, point = null) => {
+    setCaret(point);
     setTargetItem(item);
     open("");
     edit(i);
@@ -352,7 +377,8 @@ function App({ record, syncMessage }) {
     arr.splice(j, 0, ...arr.splice(i, 1));
     commit({ sections: arr });
   }
-  function save(s) {
+  function save(s, shortcut = false) {
+    if (shortcut) pendingSave.current = true;
     if (editor === -1) {
       const auto = [
         demo.title,
@@ -372,7 +398,28 @@ function App({ record, syncMessage }) {
     }
     edit(null);
   }
+  const pendingSave = useRef(false);
+  const [disk, setDisk] = useState("");
+  function requestSave() {
+    if (saved === "saving") {
+      pendingSave.current = true;
+      return;
+    }
+    if (saved === "error") return notify("草稿写入失败，请先备份。");
+    if (canSave) return pdf();
+    notify(
+      "草稿已保存在当前浏览器。请下载备份，或用桌面版 Chrome、Edge 保存到文件夹。",
+    );
+  }
+  useEffect(() => {
+    if (pendingSave.current && editor === null && saved !== "saving" && !busy) {
+      pendingSave.current = false;
+      requestSave();
+    }
+  });
   async function pdf(choose = false) {
+    const savingFile = !choose && canSave;
+    if (savingFile) setDisk("writing");
     let file, folder;
     wait(true);
     try {
@@ -404,6 +451,7 @@ function App({ record, syncMessage }) {
           }),
         );
         switchDoc(await library.openDoc(id));
+        setDisk("");
         notify(
           (doc.source ? "已覆盖保存" : "已保存") +
             " JSON 和 PDF · " +
@@ -459,6 +507,7 @@ function App({ record, syncMessage }) {
     } catch (e) {
       if (e.name === "AbortError") return;
       if (!choose && canSave) {
+        setDisk("failed");
         alert(e.message || "保存失败，请检查文件夹权限。");
         return;
       }
@@ -472,6 +521,7 @@ function App({ record, syncMessage }) {
         window.print();
       else if (file) alert("保存失败，请检查网络、字体与文件写入权限。");
     } finally {
+      if (savingFile) setDisk((prev) => (prev === "writing" ? "" : prev));
       wait(false);
     }
   }
@@ -502,12 +552,18 @@ function App({ record, syncMessage }) {
         </label>
         <input
           aria-label={label}
+          aria-describedby={spacing[k] ? "hint-" + k : undefined}
           type="range"
           {...{ min, max, step }}
           value={st[k]}
           style={{ "--p": (100 * (st[k] - min)) / (max - min) + "%" }}
           onChange={(e) => update({ [k]: +e.target.value }, k)}
         />
+        {spacing[k] && (
+          <small id={"hint-" + k} className="spacing-hint">
+            {spacing[k]}
+          </small>
+        )}
       </div>
     );
   }
@@ -569,15 +625,39 @@ function App({ record, syncMessage }) {
           />
           <Pencil size={14} />
         </label>
-        <span className={"saved " + (saved === "error" ? "danger" : "")}>
+        <span
+          role="status"
+          aria-live="polite"
+          className={
+            "saved " +
+            (saved === "error" || disk === "failed"
+              ? "danger"
+              : disk === "writing" || saved === "saving"
+                ? "writing"
+                : canSave && !library.current().snapshot
+                  ? "pending"
+                  : "complete")
+          }
+        >
           <CloudCheck />
-          {saved === "ok"
-            ? canSave && !library.current().snapshot
-              ? "草稿已暂存"
-              : "已保存至本地"
-            : saved === "saving"
-              ? "正在保存"
-              : "本地保存失败"}
+          {disk === "failed" ? (
+            "文件保存失败 · 草稿已保留"
+          ) : disk === "writing" ? (
+            "正在保存 JSON 和 PDF…"
+          ) : saved === "error" ? (
+            "本地保存失败"
+          ) : saved === "saving" ? (
+            "正在暂存…"
+          ) : canSave && !library.current().snapshot ? (
+            <>
+              <span>未保存</span>
+              <small>草稿已暂存</small>
+            </>
+          ) : canSave ? (
+            "已保存至本地"
+          ) : (
+            "已保存至本地浏览器"
+          )}
         </span>
         <i />
         <div className="history">
@@ -619,10 +699,11 @@ function App({ record, syncMessage }) {
         </button>
         <button
           className="primary"
+          aria-keyshortcuts={canSave ? "Control+s Meta+s" : undefined}
           title={
             canSave
               ? paired
-                ? "覆盖同名 JSON 和 PDF"
+                ? "覆盖同名 JSON 和 PDF · Ctrl + S"
                 : "保存 JSON 和 PDF"
               : undefined
           }
@@ -734,7 +815,7 @@ function App({ record, syncMessage }) {
           </button>
           <div className="tip">
             <SquareDashedMousePointer />
-            点击简历内容即可编辑
+            单击编辑，双击正文定位光标
             <br />
             拖动左侧手柄调整顺序
           </div>
@@ -938,9 +1019,9 @@ function App({ record, syncMessage }) {
           {slider("正文", "size", 11, 18, 0.5, " px")}
           <hr />
           <h4>间距与边距</h4>
-          {slider("行间距", "line", 1.15, 2, 0.05, " 倍")}
+          {slider("正文行高", "line", 1.15, 2, 0.05, " 倍")}
           {st.preset && ["itemGap", "entryGap"].map(control)}
-          {slider("模块间距", "gap", 4, 30, 1, " px")}
+          {slider("模块标题上方", "gap", 4, 30, 1, " px")}
           {slider("页面边距", "pad", 18, 60, 1, " px")}
           {st.preset && (
             <>
@@ -991,6 +1072,7 @@ function App({ record, syncMessage }) {
         <Editor
           index={editor}
           targetItem={targetItem}
+          caret={caret}
           initial={editor === -1 ? data.person : sections[editor]}
           close={() => edit(null)}
           save={save}
@@ -1000,9 +1082,8 @@ function App({ record, syncMessage }) {
   );
 }
 const root = createRoot(document.getElementById("root"));
-library
-  .boot()
-  .then(async (record) => {
+async function startApp(record) {
+  const enter = async () => {
     let syncMessage;
     try {
       const { latest, warning } = await synchronize();
@@ -1012,5 +1093,38 @@ library
       syncMessage = "本地目录读取暂停 · " + e.message;
     }
     root.render(<App record={record} syncMessage={syncMessage} />);
-  })
-  .catch(() => root.render(<App />));
+  };
+  if (typeof window.showDirectoryPicker === "function") {
+    const previous = await workspace();
+    if (
+      !previous ||
+      (previous.root.queryPermission &&
+        (await previous.root.queryPermission({ mode: "readwrite" })) !==
+          "granted")
+    ) {
+      root.render(<StartFolder previous={previous} ready={enter} />);
+      return;
+    }
+  }
+  await enter();
+}
+library
+  .boot()
+  .then(startApp)
+  .catch(() =>
+    root.render(
+      typeof window.showDirectoryPicker === "function" ? (
+        <div className="setup-page">
+          <section className="setup-box">
+            <h1>无法打开本地存储</h1>
+            <p>请允许此网站在浏览器中保存数据，再重试。</p>
+            <button className="primary" onClick={() => location.reload()}>
+              重试
+            </button>
+          </section>
+        </div>
+      ) : (
+        <App />
+      ),
+    ),
+  );

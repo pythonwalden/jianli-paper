@@ -25,10 +25,19 @@ try {
   p.setDefaultTimeout(18000);
   p.on("pageerror", (e) => console.log("page error", e.message));
   await p.addInitScript(() => {
-    window.showDirectoryPicker = async () =>
+    window.showDirectoryPicker = undefined;
+    const picker = async () =>
       (await navigator.storage.getDirectory()).getDirectoryHandle("versions", {
         create: true,
       });
+    // Existing browser-only session gains access to a picker after boot.
+    const watch = new MutationObserver(() => {
+      if (document.querySelector("nav")) {
+        window.showDirectoryPicker = picker;
+        watch.disconnect();
+      }
+    });
+    watch.observe(document, { childList: true, subtree: true });
   });
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
@@ -145,11 +154,11 @@ try {
   );
   assert.equal(await p.getByLabel("排版预设").inputValue(), "classic");
   assert.equal(
-    await p.getByRole("slider", { name: "经历间距" }).inputValue(),
+    await p.getByRole("slider", { name: "经历之间" }).inputValue(),
     "13",
   );
   await title.fill("网页另存");
-  await p.getByText("已保存至本地", { exact: true }).waitFor();
+  await p.getByText("已保存至本地浏览器", { exact: true }).waitFor();
   await p.waitForFunction(async () => {
     // A mirror can be replaced between enumeration and getFile. Poll the new entry.
     try {

@@ -1,3 +1,4 @@
+import { rememberOpen } from "./resume-files.js";
 import { validatedLayout } from "./typography.js";
 import { demo, style, section } from "./sample.js";
 export const blank = () => ({
@@ -35,6 +36,7 @@ function tx(run) {
 }
 function focus(record) {
   active = record;
+  rememberOpen(record);
   try {
     sessionStorage.setItem("jianli-tab", record.id);
     localStorage.setItem("jianli-current", record.id);

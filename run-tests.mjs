@@ -6,6 +6,7 @@ const server = await preview({
 const base = "http://127.0.0.1:" + server.httpServer.address().port + "/";
 try {
   for (const file of [
+    "workspace-test.mjs",
     "original-test.mjs",
     "catalog-test.mjs",
     "studio-test.mjs",

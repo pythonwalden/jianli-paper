@@ -7,6 +7,9 @@ try {
     reducedMotion: "no-preference",
   });
   page.setDefaultTimeout(10000);
+  await page.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+  });
   await page.goto(process.argv[2] || "http://localhost:5187/");
   await page.locator("article").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
