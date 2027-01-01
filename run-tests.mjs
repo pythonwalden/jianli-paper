@@ -12,6 +12,7 @@ try {
     "catalog-test.mjs",
     "studio-test.mjs",
     "cli-test.mjs",
+    "mcp-test.mjs",
     "typography-test.mjs",
     "sync-test.mjs",
     "smoke.mjs",

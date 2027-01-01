@@ -8,6 +8,7 @@ import {
   stat,
 } from "node:fs/promises";
 import { join, resolve, basename, dirname } from "node:path";
+import { starFile, parseStars } from "./stars.js";
 import { validate } from "./library.js";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -113,6 +114,9 @@ export async function versions(dir, target) {
   const folder = await syncPath(dir);
   const root = target ? resolve(target) : await catalogRoot(dir);
   if (root && basename(root).toUpperCase() === "JSON") {
+    const stars = await readFile(join(dirname(root), starFile), "utf8")
+      .then(parseStars)
+      .catch(() => new Map());
     const items = [];
     const roles = [
       "",
@@ -146,6 +150,7 @@ export async function versions(dir, target) {
           items.push({
             path,
             sourceFile: path,
+            starred: stars.get(role) === f.name,
             role,
             pdfPath: join(
               dirname(root),

@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 const root = fileURLToPath(new URL(".", import.meta.url));
-export async function render(data, pdf) {
+export async function render(data, pdf, preview) {
   const bundle = await build({
     absWorkingDir: root,
     entryPoints: ["cli-render.jsx"],
@@ -50,6 +50,25 @@ export async function render(data, pdf) {
       (input) => window.renderResume(input),
       { data, pdf },
     );
+    if (preview) {
+      if (preview.start > result.pages) throw Error("预览页超出范围");
+      result.start = preview.start;
+      result.images = [];
+      const sheets = page.locator(".sheet");
+      for (
+        let i = preview.start - 1;
+        i < Math.min(result.pages, preview.start - 1 + preview.count);
+        i++
+      ) {
+        result.images.push(
+          (
+            await sheets
+              .nth(i)
+              .screenshot({ type: "png", animations: "disabled" })
+          ).toString("base64"),
+        );
+      }
+    }
     return { ...result, bytes: base64 ? Buffer.from(base64, "base64") : null };
   } finally {
     await browser.close();

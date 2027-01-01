@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "mcp": "node mcp.mjs",
+    "test:mcp": "node mcp-test.mjs",
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",
@@ -10,6 +12,7 @@
     "pretest": "npm run build"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.96.0",
     "prosemirror-commands": "^1.7.3",
@@ -19,7 +22,8 @@
     "prosemirror-state": "^1.4.4",
     "prosemirror-view": "^1.46.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
